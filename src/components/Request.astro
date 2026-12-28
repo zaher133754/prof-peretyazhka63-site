@@ -3,11 +3,17 @@ import { shop } from "../data/business";
 import { Camera, Check, Phone, X, ArrowRight } from "@lucide/astro";
 interface Props {
   furniture: string;
+  brief?: string;
 }
-const { furniture } = Astro.props;
+const { furniture, brief } = Astro.props;
 ---
 
-<dialog id="order" aria-labelledby="order-title">
+<dialog
+  id="order"
+  aria-labelledby="order-title"
+  aria-describedby="order-intro"
+  data-brief={brief}
+>
   <button class="round close" aria-label="Закрыть" type="button">
     <X />
   </button>
@@ -21,7 +27,7 @@ const { furniture } = Astro.props;
       tabindex="-1"
       hidden
     />
-    <p class="intro"></p>
+    <p id="order-intro" class="intro"></p>
     <div class="field-pair">
       <label>
         Ваше имя
@@ -31,7 +37,7 @@ const { furniture } = Astro.props;
           maxlength="80"
           autocomplete="name"
           required
-          placeholder="Имя"
+          placeholder="Александр…"
         />
       </label>
       <label>
@@ -65,12 +71,13 @@ const { furniture } = Astro.props;
       </select>
     </label>
     <label>
-      Что нужно сделать?
+      <span class="comment-label">Что нужно сделать?</span>{" "}
+      <span class="optional">(необязательно)</span>
       <textarea
         rows="2"
         maxlength="1000"
         name="comment"
-        placeholder="Например, заменить обивку и наполнитель"
+        placeholder="Например, заменить обивку сиденья…"
       ></textarea>
     </label>
     <div class="photos">
@@ -82,10 +89,14 @@ const { furniture } = Astro.props;
           name="photos"
           multiple
           accept="image/png,image/jpeg,image/webp"
+          aria-describedby="limits photo-error"
           required
         />
       </label>
-      <small>До 5 фото JPG, PNG или WebP, до 10 МБ каждое и 18 МБ вместе</small>
+      <small id="limits">
+        До 5 фото JPG, PNG или WebP, до 10 МБ каждое и 18 МБ вместе
+      </small>
+      <p class="error" id="photo-error" role="alert"></p>
       <div class="previews"></div>
     </div>
     <label class="consent">
@@ -127,7 +138,13 @@ const { furniture } = Astro.props;
   const files = form.querySelector<HTMLInputElement>("[type=file]")!;
   const phone = form.querySelector<HTMLInputElement>("[type=tel]")!;
   const send = form.querySelector<HTMLButtonElement>(".send")!;
-  const error = form.querySelector<HTMLElement>(".error")!;
+  const error = form.querySelector<HTMLElement>(":scope > .error")!;
+  const photoError = form.querySelector<HTMLElement>("#photo-error")!;
+  function photoMessage(message: string) {
+    photoError.textContent = message;
+    if (message && !photos.length) files.setAttribute("aria-invalid", "true");
+    else files.removeAttribute("aria-invalid");
+  }
   const success = modal.querySelector<HTMLElement>(".success")!;
   const previews = form.querySelector<HTMLElement>(".previews")!;
   const upload = form.querySelector<HTMLElement>(".photos")!;
@@ -147,8 +164,12 @@ const { furniture } = Astro.props;
       btn.setAttribute("aria-label", "Удалить " + f.name);
       btn.onclick = () => {
         photos.splice(i, 1);
-        error.textContent = "";
+        photoMessage("");
         updatePhotos();
+        (
+          previews.querySelectorAll("button")[Math.min(i, photos.length - 1)] ??
+          files
+        ).focus();
       };
       const img = new Image();
       img.alt = f.name;
@@ -162,7 +183,7 @@ const { furniture } = Astro.props;
   files.onchange = () => {
     const fresh = [...photos, ...Array.from(files.files ?? [])];
     const mb = 1024 ** 2;
-    error.textContent =
+    const message =
       fresh.length > 5
         ? "Можно выбрать до пяти фото."
         : fresh.some(
@@ -175,7 +196,12 @@ const { furniture } = Astro.props;
             : fresh.reduce((s, f) => s + f.size, 0) > 18 * mb
               ? "Все фотографии вместе должны весить не больше 18 МБ."
               : "";
-    if (!error.textContent) photos = fresh;
+    if (!message) photos = fresh;
+    photoMessage(
+      message && photos.length
+        ? message + " Остались только ранее выбранные файлы."
+        : message,
+    );
     updatePhotos();
   };
   document
@@ -190,7 +216,15 @@ const { furniture } = Astro.props;
             : "Расчёт по фото";
           form.querySelector(".intro")!.textContent = callback
             ? "Оставьте номер телефона. Мастер перезвонит и ответит на ваши вопросы."
-            : "Покажите мебель целиком и места износа. Предварительный расчёт бесплатный.";
+            : modal.dataset.brief ||
+              "Покажите мебель целиком и места износа. Предварительный расчёт бесплатный.";
+          form.querySelector(".comment-label")!.textContent = callback
+            ? "О чём хотите спросить?"
+            : "Что нужно сделать?";
+          form.querySelector("textarea")!.placeholder = callback
+            ? "Например, можно ли заменить только подлокотники…"
+            : "Например, заменить обивку сиденья…";
+          photoMessage("");
           upload.hidden = callback;
           files.disabled = callback;
           files.required = !callback;
@@ -248,6 +282,7 @@ const { furniture } = Astro.props;
       }
       form.reset();
       photos = [];
+      photoMessage("");
       updatePhotos();
       form.hidden = true;
       success.hidden = false;
@@ -281,6 +316,10 @@ const { furniture } = Astro.props;
     width: 36px;
     height: 36px;
   }
+  .optional {
+    font-weight: 500;
+  }
+  .optional,
   .intro,
   small {
     color: var(--muted);
@@ -306,7 +345,7 @@ const { furniture } = Astro.props;
     margin-top: 5px;
     width: 100%;
     border: 1px solid var(--line);
-    border-radius: 11px;
+    border-radius: 12px;
     background: #fff;
     padding: 11px 12px;
     color: inherit;
@@ -382,6 +421,9 @@ const { furniture } = Astro.props;
   .consent a {
     text-decoration: underline;
   }
+  .error:empty {
+    display: none;
+  }
   .error {
     color: #973a1b;
     font-size: 14px;
@@ -390,6 +432,23 @@ const { furniture } = Astro.props;
   .send {
     width: 100%;
     margin-top: 10px;
+  }
+  .send[aria-busy="true"] svg {
+    display: none;
+  }
+  .send[aria-busy="true"]::after {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .send:disabled {
     opacity: 0.55;

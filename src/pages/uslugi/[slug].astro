@@ -46,6 +46,7 @@ const schema = {
   description={s.lead + " Расчёт по фото в Самаре."}
   image={s.image}
   furniture={s.item}
+  brief={s.brief}
   crumbs={[
     ["/uslugi/", "Услуги"],
     [Astro.url.pathname, s.name],
@@ -72,16 +73,26 @@ const schema = {
   </section>
   <section class="container split">
     <div>
-      <h2>Что входит в работу</h2>
-      <p class="lead">
-        Согласуем объём и материалы до начала ремонта. На выполненные работы
-        даём гарантию.
-      </p>
+      <h2>{s.topic}</h2>
+      <p class="lead">{s.note}</p>
+      {s.image !== "repair" && s.image !== "foam" && (
+        <a href="/tkani/" class="text-link">
+          Сравнить материалы <ArrowUpRight size={19} />
+        </a>
+      )}
     </div>
     <div>
-      {s.details.map(([title, text]) => (
-        <div class="detail">
+      {s.details.map(([title, text], i) => (
+        <div
+          class="detail"
+          id={s.partialPrice && i === 0 ? "partial" : undefined}
+        >
           <h3>{title}</h3>
+          {s.partialPrice && i === 0 && (
+            <strong>
+              Частичная замена обивки {priceLabel(s.partialPrice)}
+            </strong>
+          )}
           <p>{text}</p>
         </div>
       ))}
@@ -89,24 +100,19 @@ const schema = {
   </section>
   <Compare ids={s.works} />
   <Portfolio preview service={s.image} />
-  <section class="container story">
-    <img
-      src="/photos/material-1.webp"
-      alt="Мебельные ткани на выбор"
-      width="762"
-      height="506"
-      loading="lazy"
-    />
-    <div>
-      <h2>Как получить расчёт</h2>
-      <p>{s.brief}</p>
-      <a class="text-link" href="/tkani/">
-        Выбрать обивку <ArrowUpRight size={19} />
-      </a>
-    </div>
-  </section>
 </Layout>
 <style>
+  .split .text-link {
+    margin-top: 20px;
+  }
+  .detail strong {
+    display: block;
+    color: var(--teal);
+    margin-top: 14px;
+  }
+  .detail:target {
+    border-color: var(--clay);
+  }
   .detail {
     border-top: 1px solid var(--line);
     padding-block: 22px;

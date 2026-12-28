@@ -54,26 +54,8 @@ import { shop } from "../data/business";
     </div>
   </section>
   <Services preview />
-  <div class="container strip">
-    <div>
-      <strong>Более 10 лет</strong>
-      <p>работаем с мягкой мебелью</p>
-    </div>
-    <div>
-      <strong>Бесплатно</strong>
-      <p>оцениваем работу по фото</p>
-    </div>
-    <div>
-      <strong>Подбираем ткань</strong>
-      <p>под интерьер и привычки</p>
-    </div>
-    <div>
-      <strong>Даём гарантию</strong>
-      <p>на выполненные работы</p>
-    </div>
-  </div>
   <Compare preview />
-  <Portfolio preview />
+
   <section class="container story" id="materials">
     <img
       src="/photos/material-2.webp"
@@ -83,11 +65,11 @@ import { shop } from "../data/business";
       height="600"
     />
     <div>
-      <h2>Ткани для вашей мебели</h2>
+      <h2>Как обивка выглядит дома</h2>
       <p>
-        Покажем, как меняется оттенок велюра на свету, сравним плетение рогожки
-        и мягкость флока. Если дома есть кошка или диван стоит у солнечного
-        окна, учтём и это.
+        Один и тот же велюр на спинке и сиденье может выглядеть как два разных
+        оттенка. На встрече положим образец на диван, потом приложим к спинке.
+        Так вы увидите цвет при своём освещении.
       </p>
       <a class="text-link" href="/tkani/">
         Как выбрать ткань <ArrowUpRight size={20} />
@@ -95,41 +77,34 @@ import { shop } from "../data/business";
     </div>
   </section>
   <Reviews />
-  <section class="container split process" id="process">
+  <section class="container workshop" id="process">
+    <img
+      src="/photos/master.webp"
+      alt="Мастер рядом с диваном после перетяжки"
+      width="800"
+      height="600"
+      loading="lazy"
+    />
     <div>
       <h2>Как мы работаем</h2>
-      <p class="lead">
-        Отправьте фотографии мебели и расскажите, что хотите изменить. Начнём с
-        бесплатной оценки.
+      <p>
+        Уже больше десяти лет мы ремонтируем мягкую мебель в Новокуйбышевске.
+        Выезжаем в Самару и по области.
+      </p>
+      <p>
+        По фото бесплатно оценим работу. Если просела одна подушка или протёрся
+        подлокотник, посчитаем, сколько стоит заменить только эту часть.
+      </p>
+      <p>
+        На замере проверим основание, покажем ткани и согласуем с вами цену и
+        срок. На работу даём гарантию.
       </p>
       <a href="/tseny/" class="text-link" id="prices">
         Цены на работы <ArrowUpRight size={19} />
       </a>
     </div>
-    <ol>
-      <li>
-        <h3>Оценим состояние мебели</h3>
-        <p>
-          По фотографиям определим, какие детали можно сохранить, и назовём
-          ориентировочную стоимость.
-        </p>
-      </li>
-      <li>
-        <h3>Подберём обивку по образцам</h3>
-        <p>
-          Согласуем выезд, снимем размеры и вместе выберем материал. Уточним
-          цену и срок до начала ремонта.
-        </p>
-      </li>
-      <li>
-        <h3>Обновим мебель</h3>
-        <p>
-          Заменим согласованные детали и сошьём новую обивку. Проверим натяжение
-          ткани, швы и работу механизма.
-        </p>
-      </li>
-    </ol>
   </section>
+  <Portfolio preview />
   <section class="container story reverse" id="business">
     <img
       src="/photos/hall.webp"
@@ -141,9 +116,9 @@ import { shop } from "../data/business";
     <div>
       <h2>Мебель для кафе, салонов и офисов</h2>
       <p>
-        Подберём обивку для ежедневной нагрузки. Если в зале много одинаковых
-        кресел, пришлите фото одного и укажите количество. Обсудим, как
-        разделить работу на партии.
+        Для расчёта на весь зал хватит фото одного кресла каждой модели и
+        количества мест. Если заведение продолжает работать, обсудим, как
+        забирать мебель по частям.
       </p>
       <a class="text-link" href="/uslugi/mebel-dlya-biznesa/">
         Услуги для бизнеса <ArrowUpRight size={20} />
@@ -153,3 +128,36 @@ import { shop } from "../data/business";
   <Articles preview />
   <FAQ />
 </Layout>
+<style>
+  .workshop {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6%;
+  }
+  .workshop img {
+    width: 100%;
+    height: auto;
+    border-radius: 20px;
+  }
+  .workshop p {
+    color: var(--muted);
+    font-size: clamp(16px, 1.24vw, 20px);
+    line-height: 1.62;
+    margin-top: 1em;
+    max-width: 52ch;
+    text-wrap: pretty;
+  }
+  .workshop a {
+    margin-top: 22px;
+  }
+  @media (max-width: 760px) {
+    .workshop {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .workshop img {
+      max-width: 540px;
+    }
+  }
+</style>

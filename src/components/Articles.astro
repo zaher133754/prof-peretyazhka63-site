@@ -27,43 +27,60 @@ const { preview = false } = Astro.props;
       )}
     </div>
   )}
-  <div class="article-grid">
-    {(preview ? articles.slice(0, 3) : articles).map((a) => (
+  <div class:list={["article-grid", { preview }]}>
+    {(preview ? articles.slice(0, 3) : articles).map((a, i) => (
       <a href={articleUrl(a)} data-article={a.category}>
         <div>
           <img
-            src={"/photos/" + a.image + ".webp"}
-            loading="lazy"
+            src={a.image.replace(/^(\/portfolio\/.+)\.webp$/, "$1-sm.webp")}
+            loading={preview || i > 2 ? "lazy" : "eager"}
             alt=""
             width="762"
             height="506"
           />
         </div>
-        <span>{a.category}</span>
-        {preview ? <h3>{a.title}</h3> : <h2>{a.title}</h2>}
+        <div class="summary">
+          <span>{a.category}</span>
+          {preview ? <h3>{a.title}</h3> : <h2>{a.title}</h2>}
+          {preview && i === 0 && <p>{a.lead}</p>}
+        </div>
       </a>
     ))}
   </div>
 </section>
 <script>
-  const buttons =
-    document.querySelectorAll<HTMLButtonElement>("[data-category]");
-  buttons.forEach(
-    (btn) =>
-      (btn.onclick = () => {
-        buttons.forEach((b) =>
-          b.setAttribute("aria-pressed", String(btn === b)),
-        );
-        document
-          .querySelectorAll<HTMLElement>("[data-article]")
-          .forEach(
-            (card) =>
-              (card.hidden =
-                !!btn.dataset.category &&
-                btn.dataset.category !== card.dataset.article),
-          );
-      }),
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>("[data-category]"),
   );
+  if (buttons.length) {
+    const cards = document.querySelectorAll<HTMLElement>("[data-article]");
+    function showCategory() {
+      const current = new URL(location.href).searchParams.get("category");
+      const active =
+        buttons.find((btn) => btn.dataset.category === current) ?? buttons[0];
+      for (const btn of buttons)
+        btn.setAttribute("aria-pressed", String(btn === active));
+      for (const card of cards) {
+        card.hidden = Boolean(
+          active.dataset.category &&
+          active.dataset.category !== card.dataset.article,
+        );
+      }
+    }
+    for (const btn of buttons) {
+      btn.onclick = () => {
+        if (btn.getAttribute("aria-pressed") === "true") return;
+        const url = new URL(location.href);
+        if (btn.dataset.category)
+          url.searchParams.set("category", btn.dataset.category);
+        else url.searchParams.delete("category");
+        history.pushState(null, "", url);
+        showCategory();
+      };
+    }
+    window.addEventListener("popstate", showCategory);
+    showCategory();
+  }
 </script>
 <style>
   .article-grid {
@@ -71,7 +88,7 @@ const { preview = false } = Astro.props;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 38px 22px;
   }
-  .article-grid a > div {
+  .article-grid a > div:first-child {
     border-radius: 18px;
     overflow: hidden;
   }
@@ -114,12 +131,59 @@ const { preview = false } = Astro.props;
     border-radius: 40px;
     font-weight: 650;
   }
+  .filters button:hover {
+    border-color: var(--teal);
+  }
   .filters button[aria-pressed="true"] {
     color: white;
     background: var(--teal);
     border-color: var(--teal);
   }
+  .summary p {
+    color: var(--muted);
+    margin-top: 12px;
+    line-height: 1.65;
+    font-size: clamp(16px, 1.2vw, 19px);
+  }
+  @media (min-width: 851px) {
+    .preview {
+      grid-template-columns: 1.12fr 1fr;
+      gap: 0 5%;
+    }
+    .preview a:first-child {
+      grid-row: span 2;
+    }
+    .preview a:first-child img {
+      aspect-ratio: 2.42;
+    }
+    .preview a:first-child h3 {
+      font-size: clamp(24px, 2.1vw, 33px);
+    }
+    .preview a:not(:first-child) {
+      display: grid;
+      align-items: center;
+      grid-template-columns: 36% 1fr;
+      gap: 6%;
+      padding-block: 20px;
+      border-top: 1px solid var(--line);
+    }
+    .preview a:last-child {
+      border-bottom: 1px solid var(--line);
+    }
+    .preview a:not(:first-child) img {
+      aspect-ratio: 1.14;
+    }
+    .preview a:not(:first-child) span {
+      margin-top: 0;
+    }
+  }
   @media (max-width: 850px) {
+    .preview > a:first-child {
+      grid-column: 1 / -1;
+    }
+    .preview > a:first-child img {
+      aspect-ratio: 2.25;
+    }
     .article-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

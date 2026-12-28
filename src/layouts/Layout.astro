@@ -19,6 +19,7 @@ interface Props {
   noindex?: boolean;
   furniture?: string;
   cta?: boolean;
+  brief?: string;
 }
 const {
   title,
@@ -29,10 +30,13 @@ const {
   noindex = false,
   furniture = "Диван",
   cta = true,
+  brief,
 } = Astro.props;
 const absolute = (path: string) => new URL(path, Astro.site).href;
 const canonical = absolute(Astro.url.pathname);
-const photo = absolute("/photos/" + image + ".webp");
+const photo = absolute(
+  image.startsWith("/") ? image : "/photos/" + image + ".webp",
+);
 const trail = crumbs.length ? [["/", "Главная"], ...crumbs] : [];
 const json = {
   "@context": "https://schema.org",
@@ -152,10 +156,12 @@ const json = {
       {cta && (
         <section class="container final" id="request">
           <div>
-            <h2>Сколько стоит перетяжка?</h2>
+            <h2>
+              {brief ? "Что прислать для расчёта" : "Бесплатный расчёт по фото"}
+            </h2>
             <p>
-              Пришлите фото мебели. Мастер бесплатно оценит работу и перезвонит
-              вам.
+              {brief ??
+                "Снимите мебель целиком и крупно покажите повреждение. Мастер перезвонит и назовёт примерную стоимость."}
             </p>
           </div>
           <button data-request="photo" class="btn light">
@@ -210,6 +216,6 @@ const json = {
         <a href="/privacy/">Обработка персональных данных</a>
       </div>
     </footer>
-    <Request furniture={furniture} />
+    <Request furniture={furniture} brief={brief} />
   </body>
 </html>

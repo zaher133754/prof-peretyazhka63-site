@@ -40,8 +40,8 @@ const schema = {
     <h1>{a.title}</h1>
     <p>{a.lead}</p>
     <img
-      src={"/photos/" + a.image + ".webp"}
-      alt={a.title}
+      src={a.image}
+      alt={a.alt}
       width="762"
       height="506"
       fetchpriority="high"
@@ -56,23 +56,29 @@ const schema = {
       <a href={serviceUrl(s)}>{s.full || s.name} в Самаре</a>
     </p>
   </article>
-  <section class="container story">
-    <img
-      src={"/photos/" + next.image + ".webp"}
-      alt=""
-      loading="lazy"
-      width="762"
-      height="506"
-    />
-    <div>
-      <h2>{next.title}</h2>
-      <a href={articleUrl(next)} class="text-link">
-        Следующая статья <ArrowUpRight size={19} />
-      </a>
-    </div>
-  </section>
+  <nav class="container read-next" aria-label="Другие статьи">
+    <a class="text-link" href="/stati/">
+      Все статьи
+    </a>
+    <a class="text-link" href={articleUrl(next)}>
+      {next.title} <ArrowUpRight size={19} />
+    </a>
+  </nav>
 </Layout>
 <style>
+  .read-next {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 20px;
+    max-width: 800px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+  }
+  .read-next a {
+    justify-content: flex-start;
+  }
   article h1 {
     font-size: clamp(31px, 3.8vw, 56px);
   }
