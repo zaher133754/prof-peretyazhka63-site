@@ -97,6 +97,11 @@ export function createApp({
     next();
   });
 
+  app.use("/api", (_request, response, next) => {
+    response.set("Cache-Control", "no-store");
+    next();
+  });
+
   const requestLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 6,
@@ -210,13 +215,17 @@ export function createApp({
     });
   }
   app.get("/404.html", (_request, response, next) => notFound(response, next));
+  app.get("/_headers", (_request, response, next) => notFound(response, next));
   app.use(express.static(dist, {
     dotfiles: "deny",
     redirect: false,
     setHeaders(response, filename) {
-      if (/\.(?:html|xml|txt)$/.test(filename)) response.set("Cache-Control", "no-cache");
-      else if (config.nodeEnv === "production") response.set("Cache-Control",
-        filename.includes(path.sep + "_astro" + path.sep) ? "public, max-age=31536000, immutable" : "public, max-age=86400");
+      const versioned = filename.startsWith(path.join(dist, "_astro") + path.sep);
+      const image = /\.(?:webp|png|jpe?g|avif|svg|ico)$/i.test(filename);
+      let policy = "public, no-cache";
+      if (versioned) policy = "public, max-age=31536000, immutable";
+      else if (image && config.nodeEnv === "production") policy = "public, max-age=86400";
+      response.set("Cache-Control", policy);
     }
   }));
 
