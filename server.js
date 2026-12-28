@@ -215,7 +215,7 @@ export function createApp({
     });
   }
   app.get("/404.html", (_request, response, next) => notFound(response, next));
-  app.get("/_headers", (_request, response, next) => notFound(response, next));
+  app.get(["/_headers", "/_redirects"], (_request, response, next) => notFound(response, next));
   app.use(express.static(dist, {
     dotfiles: "deny",
     redirect: false,

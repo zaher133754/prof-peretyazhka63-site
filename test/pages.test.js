@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { once } from "node:events";
 import sharp from "sharp";
 import { createApp, loadConfig } from "../server.js";
@@ -164,9 +164,29 @@ test(
       if (images.has(asset))
         assert.match(res.headers.get("content-type"), /^image\//, asset);
     }
+    const rules = readFileSync("dist/_redirects", "utf8")
+      .trim()
+      .split(/\r?\n/)
+      .map((line) => line.split(/\s+/));
+    const expected = new Set(
+      [...paths, "/privacy/"].flatMap((path) =>
+        path === "/"
+          ? ["/index.html"]
+          : [path + "index.html", path.slice(0, -1)],
+      ),
+    );
+    assert.equal(rules.length, expected.size);
+    for (const [from, to, status] of rules) {
+      assert.ok(expected.delete(from), from);
+      assert.equal(status, "301");
+      assert.equal(
+        to,
+        from.endsWith("/index.html") ? from.slice(0, -10) : from + "/",
+      );
+    }
+    t.diagnostic("Проверено правил Layero: " + rules.length);
     for (const [from, to] of [
-      ["/index.html", "/"],
-      ["/uslugi", "/uslugi/"],
+      ...rules,
       [
         "/USLUGI//peretyazhka-divanov/index.html?utm_source=a",
         "/uslugi/peretyazhka-divanov/?utm_source=a",
