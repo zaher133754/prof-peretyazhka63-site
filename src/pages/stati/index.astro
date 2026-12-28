@@ -1,0 +1,16 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Articles from "../../components/Articles.astro";
+---
+
+<Layout
+  title="Статьи о перетяжке, ремонте и тканях | Проф Перетяжка 63"
+  description="Советы мастерской о ремонте мягкой мебели. Как выбрать ткань для дома с кошкой, оценить просевшее сиденье и подготовить фотографии для расчёта."
+  image="material-0"
+  crumbs={[[Astro.url.pathname, "Статьи"]]}
+>
+  <div class="container">
+    <h1>Статьи мастерской</h1>
+  </div>
+  <Articles />
+</Layout>

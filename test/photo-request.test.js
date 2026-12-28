@@ -30,6 +30,33 @@ test("отправляет заполненную заявку и фотогра
   assert.equal(sentEmails[0].attachments[0].contentType, "image/jpeg");
 });
 
+test("консультация по телефону не требует фото", async () => {
+  const sentEmails = [];
+  const { baseUrl } = await startTestServer({async sendMail(email) {sentEmails.push(email)}});
+  const form = createValidForm();
+  form.delete("photos");
+  form.set("requestType", "callback");
+  form.set("furniture", "Кровать");
+  const response = await fetch(`${baseUrl}/api/photo-request`, { method: "POST", body: form });
+  assert.equal(response.status, 201);
+  assert.match(sentEmails[0].subject, /Обратный звонок: Кровать/);
+  assert.equal(sentEmails[0].attachments.length, 0);
+});
+
+test("форма расчёта требует фото, обе формы требуют согласия", async () => {
+  const sentEmails = [];
+  const { baseUrl } = await startTestServer({async sendMail(email){sentEmails.push(email)}});
+  const form = createValidForm();
+  form.delete("photos");
+  for (const type of ["photo", "callback"]) {
+    form.set("requestType", type);
+    if(type==="callback") form.delete("consent");
+    const response = await fetch(`${baseUrl}/api/photo-request`, { method: "POST", body: form });
+    assert.equal(response.status,400);
+  }
+  assert.equal(sentEmails.length, 0);
+});
+
 test("отклоняет файл с поддельным MIME-типом", async () => {
   const sentEmails = [];
   const mailer = { async sendMail(email) { sentEmails.push(email); } };

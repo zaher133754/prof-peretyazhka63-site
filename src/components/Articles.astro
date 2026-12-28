@@ -1,0 +1,140 @@
+---
+import { ArrowUpRight } from "@lucide/astro";
+import { articles, articleUrl } from "../data/articles";
+const { preview = false } = Astro.props;
+---
+
+<section id="articles" class="container">
+  {preview ? (
+    <div class="section-top">
+      <h2>Статьи мастерской</h2>
+      <a href="/stati/" class="text-link">
+        Все статьи <ArrowUpRight size={20} />
+      </a>
+    </div>
+  ) : (
+    <div class="filters" role="group" aria-label="Рубрики статей">
+      {["Все статьи", ...new Set(articles.map((a) => a.category))].map(
+        (c, i) => (
+          <button
+            type="button"
+            aria-pressed={i === 0 ? "true" : "false"}
+            data-category={i ? c : ""}
+          >
+            {c}
+          </button>
+        ),
+      )}
+    </div>
+  )}
+  <div class="article-grid">
+    {(preview ? articles.slice(0, 3) : articles).map((a) => (
+      <a href={articleUrl(a)} data-article={a.category}>
+        <div>
+          <img
+            src={"/photos/" + a.image + ".webp"}
+            loading="lazy"
+            alt=""
+            width="762"
+            height="506"
+          />
+        </div>
+        <span>{a.category}</span>
+        {preview ? <h3>{a.title}</h3> : <h2>{a.title}</h2>}
+      </a>
+    ))}
+  </div>
+</section>
+<script>
+  const buttons =
+    document.querySelectorAll<HTMLButtonElement>("[data-category]");
+  buttons.forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        buttons.forEach((b) =>
+          b.setAttribute("aria-pressed", String(btn === b)),
+        );
+        document
+          .querySelectorAll<HTMLElement>("[data-article]")
+          .forEach(
+            (card) =>
+              (card.hidden =
+                !!btn.dataset.category &&
+                btn.dataset.category !== card.dataset.article),
+          );
+      }),
+  );
+</script>
+<style>
+  .article-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 38px 22px;
+  }
+  .article-grid a > div {
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .article-grid img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    aspect-ratio: 1.55;
+    transition: transform 0.55s;
+  }
+  .article-grid a:hover img {
+    transform: scale(1.055);
+  }
+  .article-grid a:hover {
+    color: var(--teal);
+  }
+  .article-grid span {
+    color: var(--clay);
+    font-size: 14px;
+    font-weight: 720;
+    display: block;
+    margin: 18px 0 7px;
+  }
+  .article-grid h2,
+  .article-grid h3 {
+    font-size: clamp(20px, 1.58vw, 26px);
+    font-weight: 680;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+  .filters button {
+    padding: 10px 19px;
+    border: 1px solid var(--line);
+    border-radius: 40px;
+    font-weight: 650;
+  }
+  .filters button[aria-pressed="true"] {
+    color: white;
+    background: var(--teal);
+    border-color: var(--teal);
+  }
+  @media (max-width: 850px) {
+    .article-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 600px) {
+    .article-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+    .section-top {
+      flex-wrap: wrap;
+    }
+    .filters button {
+      padding: 9px 14px;
+      font-size: 14px;
+    }
+  }
+</style>

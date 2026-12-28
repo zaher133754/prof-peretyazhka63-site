@@ -13,8 +13,6 @@ if (!mailer) {
   } catch (error) {
     console.error("Не удалось подключиться к SMTP Яндекса:", error instanceof Error ? error.message : error);
     process.exitCode = 1;
-  } finally {
-    mailer.close();
   }
 }
 

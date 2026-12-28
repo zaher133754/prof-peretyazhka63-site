@@ -1,0 +1,87 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { articles, articleUrl } from "../../data/articles";
+import { services, serviceUrl } from "../../data/services";
+import { ArrowUpRight } from "@lucide/astro";
+export function getStaticPaths() {
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+}
+const { article: a } = Astro.props;
+const s = services.find((s) => s.image === a.service)!;
+const next =
+  articles[
+    (articles.findIndex((entry) => entry.slug === a.slug) + 1) % articles.length
+  ];
+const schema = {
+  "@type": "Article",
+  headline: a.title,
+  description: a.lead,
+  articleSection: a.category,
+  author: { "@id": new URL("/#workshop", Astro.site).href },
+  publisher: { "@id": new URL("/#workshop", Astro.site).href },
+};
+---
+
+<Layout
+  title={a.title + " | Проф Перетяжка 63"}
+  description={a.lead}
+  image={a.image}
+  schema={schema}
+  crumbs={[
+    ["/stati/", "Статьи"],
+    [articleUrl(a), a.title],
+  ]}
+  furniture={s.item}
+>
+  <article class="container prose">
+    <h1>{a.title}</h1>
+    <p>{a.lead}</p>
+    <img
+      src={"/photos/" + a.image + ".webp"}
+      alt={a.title}
+      width="762"
+      height="506"
+      fetchpriority="high"
+    />
+    {a.sections.map(([head, text]) => (
+      <>
+        <h2>{head}</h2>
+        <p>{text}</p>
+      </>
+    ))}
+    <p>
+      <a href={serviceUrl(s)}>{s.full || s.name} в Самаре</a>
+    </p>
+  </article>
+  <section class="container story">
+    <img
+      src={"/photos/" + next.image + ".webp"}
+      alt=""
+      loading="lazy"
+      width="762"
+      height="506"
+    />
+    <div>
+      <h2>{next.title}</h2>
+      <a href={articleUrl(next)} class="text-link">
+        Следующая статья <ArrowUpRight size={19} />
+      </a>
+    </div>
+  </section>
+</Layout>
+<style>
+  article h1 {
+    font-size: clamp(31px, 3.8vw, 56px);
+  }
+  article img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.9;
+    object-fit: cover;
+    border-radius: 20px;
+    margin-block: 30px;
+  }
+</style>

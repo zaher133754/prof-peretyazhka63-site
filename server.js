@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import crypto from "node:crypto";
+import { lookup } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import express from "express";
@@ -18,6 +19,7 @@ const ALLOWED_FURNITURE = new Set([
   "Кресло",
   "Стулья",
   "Кухонный уголок",
+  "Кровать",
   "Кожаная мебель",
   "Мебель для бизнеса",
   "Другое"
@@ -46,18 +48,30 @@ export function loadConfig(env = process.env) {
 export function createMailer(config) {
   if (!config.smtpUser || !config.smtpPass || !config.smtpFrom) return null;
 
-  return nodemailer.createTransport({
-    host: config.smtpHost,
-    port: config.smtpPort,
-    secure: config.smtpSecure,
-    auth: {
-      user: config.smtpUser,
-      pass: config.smtpPass
-    },
-    tls: {
-      minVersion: "TLSv1.2"
+  // Use the system resolver, retaining the SMTP hostname for SNI and TLS checks.
+  // Direct DNS queries can stall for over a minute on this network.
+  async function withTransport(run) {
+    const { address } = await lookup(config.smtpHost, { order: "ipv4first" });
+    const transport = nodemailer.createTransport({
+      host: address,
+      servername: config.smtpHost,
+      port: config.smtpPort,
+      secure: config.smtpSecure,
+      connectionTimeout: 15000,
+      greetingTimeout: 15000,
+      auth: { user: config.smtpUser, pass: config.smtpPass },
+      tls: { minVersion: "TLSv1.2" }
+    });
+    try {
+      return await run(transport);
+    } finally {
+      transport.close();
     }
-  });
+  }
+  return {
+    sendMail: (message) => withTransport((transport) => transport.sendMail(message)),
+    verify: () => withTransport((transport) => transport.verify())
+  };
 }
 
 export function createApp({
@@ -131,12 +145,12 @@ export function createApp({
     },
     upload.array("photos", MAX_PHOTO_COUNT),
     async (request, response) => {
-      if (normalizeSingleLine(request.body.company_site, 200)) {
+      if (normalizeSingleLine(request.body?.company_site, 200)) {
         response.status(201).json({ ok: true, message: "Заявка отправлена. Мы скоро свяжемся с вами." });
         return;
       }
 
-      const data = validateRequest(request.body, request.files || []);
+      const data = validateRequest(request.body || {}, request.files || []);
       if (!data.ok) {
         response.status(400).json({ ok: false, message: data.message });
         return;
@@ -171,27 +185,28 @@ export function createApp({
     }
   );
 
-  app.get(["/", "/index.html"], (_request, response) => {
-    response.set("Cache-Control", "no-cache");
-    response.sendFile(path.join(ROOT_DIR, "index.html"));
+  const dist = path.join(ROOT_DIR, "dist");
+  app.get(/^(.*\/)index\.html$/, (request, response) => {
+    const url = new URL(request.originalUrl, "http://localhost");
+    response.redirect(301, url.pathname.replace(/^\/+/, "/").slice(0, -10) + url.search);
   });
-  app.get("/styles.css", (_request, response) => response.sendFile(path.join(ROOT_DIR, "styles.css")));
-  app.get("/script.js", (_request, response) => response.sendFile(path.join(ROOT_DIR, "script.js")));
-  app.use(
-    "/images",
-    express.static(path.join(ROOT_DIR, "images"), {
-      dotfiles: "deny",
-      index: false,
-      maxAge: config.nodeEnv === "production" ? "7d" : 0
-    })
-  );
+  app.use(express.static(dist, {
+    dotfiles: "deny",
+    setHeaders(response, filename) {
+      if (filename.endsWith(".html")) response.set("Cache-Control", "no-cache");
+      else if (config.nodeEnv === "production") response.set("Cache-Control",
+        filename.includes(path.sep + "_astro" + path.sep) ? "public, max-age=31536000, immutable" : "public, max-age=86400");
+    }
+  }));
 
   app.use((request, response) => {
     if (request.path.startsWith("/api/")) {
       response.status(404).json({ ok: false, message: "Адрес API не найден." });
       return;
     }
-    response.status(404).type("text/plain").send("Страница не найдена");
+    response.status(404).sendFile(path.join(dist, "404.html"), error => {
+      if (error && !response.headersSent) response.status(404).type("text/plain").send("Страница не найдена");
+    });
   });
 
   app.use((error, _request, response, _next) => {
@@ -229,7 +244,8 @@ function validateRequest(body, photos) {
   if (!/^7\d{10}$/.test(phoneDigits)) return { ok: false, message: "Введите телефон полностью." };
   if (!ALLOWED_FURNITURE.has(furniture)) return { ok: false, message: "Выберите тип мебели." };
   if (!consent) return { ok: false, message: "Нужно согласие на обработку персональных данных." };
-  if (!photos.length) return { ok: false, message: "Прикрепите хотя бы одно фото." };
+  const callback = body.requestType === "callback";
+  if (!callback && !photos.length) return { ok: false, message: "Прикрепите хотя бы одно фото." };
   if (photos.length > MAX_PHOTO_COUNT) return { ok: false, message: "Можно прикрепить не более 5 фотографий." };
 
   const totalPhotoSize = photos.reduce((total, photo) => total + photo.size, 0);
@@ -251,6 +267,7 @@ function validateRequest(body, photos) {
       phone: formatPhone(phoneDigits),
       furniture,
       comment,
+      callback,
       photos
     }
   };
@@ -284,7 +301,7 @@ function buildEmail(data, config, requestId) {
   }).format(new Date());
 
   const lines = [
-    "Новая заявка с сайта «Проф Перетяжка 63»",
+    data.callback ? "Перезвоните клиенту для консультации" : "Расчёт по фото с сайта «Проф Перетяжка 63»",
     "",
     `Имя: ${data.name}`,
     `Телефон: ${data.phone}`,
@@ -298,7 +315,7 @@ function buildEmail(data, config, requestId) {
   return {
     from: `"Заявка с сайта" <${config.smtpFrom}>`,
     to: config.mailTo,
-    subject: `Новая заявка: ${data.furniture}, ${data.phone}`,
+    subject: `${data.callback ? "Обратный звонок" : "Новая заявка"}: ${data.furniture}, ${data.phone}`,
     text: lines.join("\n"),
     attachments: data.photos.map((photo, index) => ({
       filename: `photo-${index + 1}.${extensionForType(photo.mimetype)}`,
@@ -345,8 +362,7 @@ function isAllowedOrigin(request, allowedOrigins) {
   }
 }
 
-const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMainModule) {
+export function startServer() {
   const config = loadConfig();
   if (config.nodeEnv === "production" && !createMailer(config)) {
     throw new Error("SMTP_USER, SMTP_PASS and SMTP_FROM must be configured in production.");
@@ -361,4 +377,6 @@ if (isMainModule) {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) startServer();
 

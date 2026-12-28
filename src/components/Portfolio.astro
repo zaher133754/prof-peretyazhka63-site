@@ -1,0 +1,215 @@
+---
+import { Expand, ArrowLeft, ArrowRight, ArrowUpRight, X } from "@lucide/astro";
+interface Props {
+  preview?: boolean;
+  service?: string;
+}
+const { preview = false, service } = Astro.props;
+const shots = [
+  ["navy", "Синий диван с объёмными подушками", "sofa foam"],
+  ["rocker", "Кресло-качалка с деревянными полозьями", "armchair"],
+  ["suite", "Светлый комплект для гостиной", "sofa armchair"],
+  ["classic", "Кожаный диван с мягкими подлокотниками", "sofa repair"],
+  ["salon", "Парикмахерское кресло у мойки", "cafe armchair"],
+  ["corner", "Модульный диван у окна", "sofa foam"],
+  ["lobby", "Диван для зоны ожидания", "cafe"],
+  ["wing", "Высокое кресло с боковой поддержкой", "armchair"],
+  ["chocolate", "Диван с изогнутой передней кромкой", "sofa repair"],
+  ["armchair", "Кресло с контрастными боковинами", "armchair"],
+  ["straight", "Прямой диван с боковыми подушками", "foam repair"],
+  ["lilac", "Светлое кресло у окна", "armchair"],
+  ["seat", "Кожаное кресло с мягкой спинкой", "armchair"],
+  ["grey", "Двухцветный диван с утяжками", "repair"],
+  ["bench", "Светлая банкетка с низкой спинкой", "cafe"],
+  ["leather", "Коричневый трёхместный диван", "sofa"],
+  ["studio", "Диван в мастерской после перетяжки", "foam repair"],
+  ["kitchen", "Угловой диван с простёганной спинкой", "kitchen"],
+];
+const list = service
+  ? shots.filter(([, , types]) => types.split(" ").includes(service))
+  : shots;
+---
+
+{list.length > 0 && (
+  <section class="container portfolio" id="finished">
+    <div class="section-top">
+      <h2>{service ? "Готовые работы" : "Мебель после перетяжки"}</h2>
+      {preview && (
+        <a href="/raboty/#finished" class="text-link">
+          Все фото <ArrowUpRight size={19} />
+        </a>
+      )}
+    </div>
+    <div class:list={["photos", { single: list.length === 1 }]}>
+      {(preview ? list.slice(0, 4) : list).map(([id, title]) => (
+        <a
+          href={"/portfolio/" + id + ".webp"}
+          aria-label={"Открыть фото — " + title}
+        >
+          <img
+            src={"/portfolio/" + id + "-sm.webp"}
+            alt={title}
+            loading="lazy"
+            width="540"
+            height="405"
+          />
+          <span>
+            <Expand size={18} />
+          </span>
+        </a>
+      ))}
+    </div>
+    <dialog class="lightbox" aria-label="Готовые работы">
+      <img alt="" />
+      <div>
+        <button
+          hidden={list.length === 1}
+          aria-label="Предыдущее фото"
+          class="round previous"
+        >
+          <ArrowLeft />
+        </button>
+        <p aria-live="polite"></p>
+        <button
+          hidden={list.length === 1}
+          aria-label="Следующее фото"
+          class="round next"
+        >
+          <ArrowRight />
+        </button>
+        <button aria-label="Закрыть" class="round close">
+          <X />
+        </button>
+      </div>
+    </dialog>
+  </section>
+)}
+<script>
+  document.querySelectorAll<HTMLElement>(".portfolio").forEach((section) => {
+    const modal = section.querySelector<HTMLDialogElement>("dialog")!;
+    const links = Array.from(
+      section.querySelectorAll<HTMLAnchorElement>(".photos a"),
+    );
+    const photo = modal.querySelector("img")!;
+    let index = 0,
+      start = 0;
+    const show = (i: number) => {
+      index = (i + links.length) % links.length;
+      photo.alt = links[index].querySelector("img")!.alt;
+      photo.src = links[index].href;
+      modal.querySelector("p")!.textContent =
+        photo.alt + " · " + (index + 1) + " / " + links.length;
+      if (!modal.open) modal.showModal();
+    };
+    links.forEach(
+      (link, i) =>
+        (link.onclick = (e) => {
+          e.preventDefault();
+          show(i);
+        }),
+    );
+    modal
+      .querySelector(".close")!
+      .addEventListener("click", () => modal.close());
+    modal
+      .querySelector(".previous")!
+      .addEventListener("click", () => show(index - 1));
+    modal
+      .querySelector(".next")!
+      .addEventListener("click", () => show(index + 1));
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.close();
+    });
+    modal.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") show(index + 1);
+      if (e.key === "ArrowLeft") show(index - 1);
+    });
+    photo.ontouchstart = (e) => {
+      start = e.changedTouches[0].clientX;
+    };
+    photo.ontouchend = (e) => {
+      const delta = start - e.changedTouches[0].clientX;
+      if (Math.abs(delta) > 50) show(index + Math.sign(delta));
+    };
+  });
+</script>
+<style>
+  .section-top {
+    flex-wrap: wrap;
+  }
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  .photos.single a {
+    grid-column: span 2;
+  }
+  .photos.single img {
+    aspect-ratio: 1.6;
+  }
+  .photos:has(a:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .photos a {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    cursor: zoom-in;
+  }
+  .photos img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.28;
+    object-fit: cover;
+    transition: transform 0.5s;
+  }
+  .photos a:hover img {
+    transform: scale(1.05);
+  }
+  .photos span {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    background: #102f30be;
+    color: #fff;
+    padding: 9px;
+    border-radius: 50%;
+  }
+  .lightbox {
+    width: min(980px, 94vw);
+    padding: 10px;
+  }
+  .lightbox img {
+    max-height: 76dvh;
+    margin: auto;
+    object-fit: contain;
+    border-radius: 16px;
+  }
+  .lightbox div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .lightbox p {
+    margin: auto;
+    text-align: center;
+  }
+  @media (max-width: 850px) {
+    .photos,
+    .photos:has(a:nth-child(3):last-child) {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .lightbox p {
+      font-size: 13px;
+    }
+    .lightbox div {
+      gap: 4px;
+    }
+    .lightbox img {
+      max-height: 70dvh;
+    }
+  }
+</style>

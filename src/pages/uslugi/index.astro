@@ -1,0 +1,32 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Services from "../../components/Services.astro";
+import FAQ from "../../components/FAQ.astro";
+import { services, serviceUrl } from "../../data/services";
+const schema = {
+  "@type": "ItemList",
+  itemListElement: services.map((s, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    name: s.full || s.name,
+    url: new URL(serviceUrl(s), Astro.site).href,
+  })),
+};
+---
+
+<Layout
+  title="Услуги по перетяжке и ремонту мебели в Самаре | Проф Перетяжка 63"
+  description="Каталог услуг мастерской в Самаре. Выберите диван, стулья, кресло, кровать или кухонный уголок, посмотрите примеры и узнайте цены на ремонт и перетяжку."
+  crumbs={[[Astro.url.pathname, "Услуги"]]}
+  schema={schema}
+>
+  <div class="container">
+    <h1 class="page-title">Услуги мастерской</h1>
+    <p class="lead">
+      Обновляем обивку, восстанавливаем форму сидений и ремонтируем механизмы в
+      Самаре и области. Выберите мебель или вид ремонта.
+    </p>
+  </div>
+  <Services />
+  <FAQ />
+</Layout>

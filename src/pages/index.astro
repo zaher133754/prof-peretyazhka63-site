@@ -1,0 +1,155 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Services from "../components/Services.astro";
+import Compare from "../components/Compare.astro";
+import Portfolio from "../components/Portfolio.astro";
+import Reviews from "../components/Reviews.astro";
+import Rating from "../components/Rating.astro";
+import FAQ from "../components/FAQ.astro";
+import Articles from "../components/Articles.astro";
+import { Clock3, Camera, Phone, ArrowUpRight } from "@lucide/astro";
+import { shop } from "../data/business";
+---
+
+<Layout
+  title="Перетяжка и ремонт мягкой мебели в Самаре | Проф Перетяжка 63"
+  description="Перетяжка диванов, кресел, стульев и кроватей в Самаре. Меняем обивку и наполнитель, ремонтируем каркас. Бесплатный расчёт по фото, цены и работы до и после."
+>
+  <section class="hero">
+    <picture>
+      <source media="(max-width: 760px)" srcset="/photos/hero-small.webp" />
+      <img
+        src="/photos/hero.webp"
+        srcset="/photos/hero-medium.webp 1550w, /photos/hero.webp 2022w"
+        sizes="105vw"
+        fetchpriority="high"
+        alt="Коричневый кожаный диван с мягкими подлокотниками"
+        width="2022"
+        height="778"
+      />
+    </picture>
+    <div class="container">
+      <div class="hours">
+        <Clock3 size={18} />
+        {shop.hours}
+      </div>
+      <h1>
+        Перетяжка и ремонт
+        <br />
+        мягкой мебели
+        <br />
+        <span>в Самаре</span>
+      </h1>
+      <div class="hero-buttons">
+        <button class="btn" data-request="photo">
+          <Camera />
+          Рассчитать по фото
+        </button>
+        <button class="btn light" data-request="callback">
+          <Phone />
+          Консультация мастера
+        </button>
+      </div>
+      <Rating />
+    </div>
+  </section>
+  <Services preview />
+  <div class="container strip">
+    <div>
+      <strong>Более 10 лет</strong>
+      <p>работаем с мягкой мебелью</p>
+    </div>
+    <div>
+      <strong>Бесплатно</strong>
+      <p>оцениваем работу по фото</p>
+    </div>
+    <div>
+      <strong>Подбираем ткань</strong>
+      <p>под интерьер и привычки</p>
+    </div>
+    <div>
+      <strong>Даём гарантию</strong>
+      <p>на выполненные работы</p>
+    </div>
+  </div>
+  <Compare preview />
+  <Portfolio preview />
+  <section class="container story" id="materials">
+    <img
+      src="/photos/material-2.webp"
+      alt="Образцы мебельной ткани в спокойных оттенках"
+      loading="lazy"
+      width="800"
+      height="600"
+    />
+    <div>
+      <h2>Ткани для вашей мебели</h2>
+      <p>
+        Покажем, как меняется оттенок велюра на свету, сравним плетение рогожки
+        и мягкость флока. Если дома есть кошка или диван стоит у солнечного
+        окна, учтём и это.
+      </p>
+      <a class="text-link" href="/tkani/">
+        Как выбрать ткань <ArrowUpRight size={20} />
+      </a>
+    </div>
+  </section>
+  <Reviews />
+  <section class="container split process" id="process">
+    <div>
+      <h2>Как мы работаем</h2>
+      <p class="lead">
+        Отправьте фотографии мебели и расскажите, что хотите изменить. Начнём с
+        бесплатной оценки.
+      </p>
+      <a href="/tseny/" class="text-link" id="prices">
+        Цены на работы <ArrowUpRight size={19} />
+      </a>
+    </div>
+    <ol>
+      <li>
+        <h3>Оценим состояние мебели</h3>
+        <p>
+          По фотографиям определим, какие детали можно сохранить, и назовём
+          ориентировочную стоимость.
+        </p>
+      </li>
+      <li>
+        <h3>Подберём обивку по образцам</h3>
+        <p>
+          Согласуем выезд, снимем размеры и вместе выберем материал. Уточним
+          цену и срок до начала ремонта.
+        </p>
+      </li>
+      <li>
+        <h3>Обновим мебель</h3>
+        <p>
+          Заменим согласованные детали и сошьём новую обивку. Проверим натяжение
+          ткани, швы и работу механизма.
+        </p>
+      </li>
+    </ol>
+  </section>
+  <section class="container story reverse" id="business">
+    <img
+      src="/photos/hall.webp"
+      alt="Ряд диванов после обновления обивки в общественном пространстве"
+      loading="lazy"
+      width="800"
+      height="600"
+    />
+    <div>
+      <h2>Мебель для кафе, салонов и офисов</h2>
+      <p>
+        Подберём обивку для ежедневной нагрузки. Если в зале много одинаковых
+        кресел, пришлите фото одного и укажите количество. Обсудим, как
+        разделить работу на партии.
+      </p>
+      <a class="text-link" href="/uslugi/mebel-dlya-biznesa/">
+        Услуги для бизнеса <ArrowUpRight size={20} />
+      </a>
+    </div>
+  </section>
+  <Articles preview />
+  <FAQ />
+</Layout>

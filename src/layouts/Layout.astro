@@ -1,0 +1,215 @@
+---
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/montserrat";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Brand from "../components/Brand.astro";
+import Social from "../components/Social.astro";
+import Request from "../components/Request.astro";
+import { shop, nav } from "../data/business";
+import { services, serviceUrl } from "../data/services";
+import { ChevronRight, Camera, Phone } from "@lucide/astro";
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  crumbs?: string[][];
+  schema?: Record<string, unknown>;
+  noindex?: boolean;
+  furniture?: string;
+  cta?: boolean;
+}
+const {
+  title,
+  description,
+  image = "hero-small",
+  crumbs = [],
+  schema,
+  noindex = false,
+  furniture = "Диван",
+  cta = true,
+} = Astro.props;
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const canonical = absolute(Astro.url.pathname);
+const photo = absolute("/photos/" + image + ".webp");
+const trail = crumbs.length ? [["/", "Главная"], ...crumbs] : [];
+const json = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": absolute("/#workshop"),
+      url: absolute("/"),
+      name: shop.name,
+      telephone: shop.tel,
+      image: absolute("/photos/hero-small.webp"),
+      logo: absolute("/icon.svg"),
+      sameAs: [shop.vk, shop.instagram, shop.map],
+      areaServed: ["Самара", "Новокуйбышевск", "Самарская область"],
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Новокуйбышевск",
+        streetAddress: "проспект Мира, 22",
+        addressRegion: "Самарская область",
+        addressCountry: "RU",
+        postalCode: "446205",
+      },
+      geo: {
+        "@type": "GeoCoordinates",
+        latitude: 53.115125,
+        longitude: 49.935173,
+      },
+      openingHours: "Mo-Fr 09:00-18:00",
+      priceRange: "₽₽",
+    },
+    {
+      "@type": "WebSite",
+      "@id": absolute("/#site"),
+      url: absolute("/"),
+      name: shop.name,
+      inLanguage: "ru-RU",
+    },
+    {
+      "@type": "WebPage",
+      url: canonical,
+      name: title,
+      description,
+      inLanguage: "ru-RU",
+      isPartOf: { "@id": absolute("/#site") },
+      primaryImageOfPage: photo,
+    },
+    ...(trail.length
+      ? [
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: trail.map(([url, name], i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name,
+              item: absolute(url),
+            })),
+          },
+        ]
+      : []),
+    ...(schema ? [{ ...schema, url: canonical, image: photo }] : []),
+  ],
+};
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex,follow" />
+    ) : (
+      <link rel="canonical" href={canonical} />
+    )}
+    <meta name="theme-color" content="#153e3d" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta
+      property="og:type"
+      content={schema?.["@type"] === "Article" ? "article" : "website"}
+    />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content={shop.name} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={photo} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && (
+      <script
+        type="application/ld+json"
+        set:html={JSON.stringify(json).replace(/</g, "\\u003c")}
+      />
+    )}
+  </head>
+  <body>
+    <a href="#main" class="skip">
+      К содержанию
+    </a>
+    <Header />
+    <main id="main">
+      {trail.length > 0 && (
+        <nav aria-label="Хлебные крошки" class="container crumbs">
+          {trail.map(([url, name], i) =>
+            i < trail.length - 1 ? (
+              <>
+                <a href={url}>{name}</a>
+                <ChevronRight size={14} />
+              </>
+            ) : (
+              <span aria-current="page">{name}</span>
+            ),
+          )}
+        </nav>
+      )}
+      <slot />
+      {cta && (
+        <section class="container final" id="request">
+          <div>
+            <h2>Сколько стоит перетяжка?</h2>
+            <p>
+              Пришлите фото мебели. Мастер бесплатно оценит работу и перезвонит
+              вам.
+            </p>
+          </div>
+          <button data-request="photo" class="btn light">
+            <Camera />
+            Рассчитать по фото
+          </button>
+        </section>
+      )}
+    </main>
+    <footer id="contacts">
+      <div class="container footer-grid">
+        <div>
+          <Brand />
+          <p>Ремонт и перетяжка мягкой мебели в Самаре и области</p>
+          <Social />
+        </div>
+        <div>
+          <b>Мастерская</b>
+          <a href="/#process">Как мы работаем</a>
+          {nav.slice(1).map(([url, name]) => (
+            <a href={url}>{name}</a>
+          ))}
+          <a href="/#faq">Частые вопросы</a>
+        </div>
+        <div>
+          <a href="/uslugi/">
+            <b>Услуги</b>
+          </a>
+          {services.map((s) => (
+            <a href={serviceUrl(s)}>{s.name}</a>
+          ))}
+        </div>
+        <div>
+          <b>Контакты</b>
+          <a href={"tel:" + shop.tel} class="number">
+            <Phone size={18} />
+            {shop.phone}
+          </a>
+          <span>{shop.hours}</span>
+          <a href={shop.map} target="_blank" rel="noopener">
+            {shop.address}
+          </a>
+          <button class="text-link" data-request="callback">
+            Заказать звонок
+          </button>
+        </div>
+      </div>
+      <div class="container copyright">
+        <span>
+          © {new Date().getFullYear()} {shop.name}
+        </span>
+        <a href="/privacy/">Обработка персональных данных</a>
+      </div>
+    </footer>
+    <Request furniture={furniture} />
+  </body>
+</html>

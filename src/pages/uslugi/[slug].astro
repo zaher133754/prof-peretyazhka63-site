@@ -1,0 +1,119 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Compare from "../../components/Compare.astro";
+import Portfolio from "../../components/Portfolio.astro";
+import { services, priceLabel, type Service } from "../../data/services";
+import { Camera, ArrowUpRight } from "@lucide/astro";
+export function getStaticPaths() {
+  return services.map((service) => ({
+    params: { slug: service.slug },
+    props: { service },
+  }));
+}
+interface Props {
+  service: Service;
+}
+const { service: s } = Astro.props;
+const name = s.full || s.name;
+const schema = {
+  "@type": "Service",
+  name,
+  description: s.lead,
+  areaServed: ["Самара", "Самарская область"],
+  provider: { "@id": new URL("/#workshop", Astro.site).href },
+  ...(s.price
+    ? {
+        offers: {
+          "@type": "Offer",
+          priceSpecification: {
+            "@type": "PriceSpecification",
+            minPrice: s.price,
+            priceCurrency: "RUB",
+          },
+        },
+      }
+    : {}),
+};
+---
+
+<Layout
+  title={
+    name +
+    " в Самаре " +
+    (s.price ? priceLabel(s.price) : "") +
+    " | Проф Перетяжка 63"
+  }
+  description={s.lead + " Расчёт по фото в Самаре."}
+  image={s.image}
+  furniture={s.item}
+  crumbs={[
+    ["/uslugi/", "Услуги"],
+    [Astro.url.pathname, s.name],
+  ]}
+  schema={schema}
+>
+  <section class="feature container">
+    <div>
+      <h1>{name} в Самаре</h1>
+      <p>{s.lead}</p>
+      <strong>{s.price ? priceLabel(s.price) : "Стоимость по запросу"}</strong>
+      <button data-request="photo" class="btn">
+        <Camera />
+        Рассчитать по фото
+      </button>
+    </div>
+    <img
+      src={"/photos/" + s.image + ".webp"}
+      alt={name}
+      width="762"
+      height="506"
+      fetchpriority="high"
+    />
+  </section>
+  <section class="container split">
+    <div>
+      <h2>Что входит в работу</h2>
+      <p class="lead">
+        Согласуем объём и материалы до начала ремонта. На выполненные работы
+        даём гарантию.
+      </p>
+    </div>
+    <div>
+      {s.details.map(([title, text]) => (
+        <div class="detail">
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+  <Compare ids={s.works} />
+  <Portfolio preview service={s.image} />
+  <section class="container story">
+    <img
+      src="/photos/material-1.webp"
+      alt="Мебельные ткани на выбор"
+      width="762"
+      height="506"
+      loading="lazy"
+    />
+    <div>
+      <h2>Как получить расчёт</h2>
+      <p>{s.brief}</p>
+      <a class="text-link" href="/tkani/">
+        Выбрать обивку <ArrowUpRight size={19} />
+      </a>
+    </div>
+  </section>
+</Layout>
+<style>
+  .detail {
+    border-top: 1px solid var(--line);
+    padding-block: 22px;
+  }
+  .detail p {
+    color: var(--muted);
+    margin-top: 9px;
+    font-size: 17px;
+  }
+</style>

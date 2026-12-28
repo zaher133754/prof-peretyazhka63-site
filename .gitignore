@@ -3,4 +3,9 @@ node_modules/
 .env.*
 !.env.example
 npm-debug.log*
+dist/
+.astro/
+.cache/
+.playwright-cli/
+output/
 

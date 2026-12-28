@@ -1,0 +1,361 @@
+---
+import {
+  ChevronsLeftRight,
+  ArrowUpRight,
+  ArrowLeft,
+  ArrowRight,
+  X,
+} from "@lucide/astro";
+import { works } from "../data/services";
+interface Props {
+  preview?: boolean;
+  ids?: string[];
+  page?: boolean;
+}
+const { preview = false, ids, page = false } = Astro.props;
+const list = ids
+  ? works.filter((w) => ids.includes(w.id))
+  : preview
+    ? works.slice(0, 8)
+    : works;
+const positions = [52, 60, 37, 48, 54, 42, 38, 61];
+---
+
+<section id="portfolio" class="container gallery">
+  <div class="section-top">
+    {page ? (
+      <h1>Работы до и после</h1>
+    ) : (
+      <h2>
+        Работы <span>до и после</span>
+      </h2>
+    )}
+    {page ? (
+      <a href="#finished" class="text-link">
+        Готовые работы <ArrowUpRight size={20} />
+      </a>
+    ) : (
+      <a href="/raboty/" class="text-link">
+        Все работы <ArrowUpRight size={20} />
+      </a>
+    )}
+  </div>
+  <p class="hint">
+    Двигайте разделитель, чтобы сравнить обивку. Нажмите на фото, чтобы
+    увеличить.
+  </p>
+  <div class:list={["work-grid", { limited: ids && list.length < 4 }]}>
+    {list.map((w, i) => (
+      <div
+        class:list={["comparison", { wide: w.wide }]}
+        data-title={w.title}
+        style={"--pos:" + positions[i % positions.length] + "%"}
+      >
+        <button class="zoom" aria-label={"Увеличить фото — " + w.title}>
+          <img
+            loading="lazy"
+            src={"/works/" + w.id + "-after.webp"}
+            alt={w.title + " после перетяжки"}
+          />
+          <img
+            loading="lazy"
+            class="before"
+            src={"/works/" + w.id + "-before.webp"}
+            alt={w.title + " до перетяжки"}
+          />
+        </button>
+        <div class="divider" aria-hidden="true">
+          <span>
+            <ChevronsLeftRight size={23} />
+          </span>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={positions[i % positions.length]}
+          aria-label={"Сравнить до и после — " + w.title}
+        />
+      </div>
+    ))}
+  </div>
+  <dialog class="viewer" aria-label="Сравнение обивки">
+    <div class="preview-slot"></div>
+    <div class="viewer-footer">
+      {list.length > 1 && (
+        <button class="round prev" aria-label="Предыдущая работа">
+          <ArrowLeft />
+        </button>
+      )}
+      <b aria-live="polite"></b>
+      {list.length > 1 && (
+        <button class="round next" aria-label="Следующая работа">
+          <ArrowRight />
+        </button>
+      )}
+      <button class="round close" aria-label="Закрыть фото">
+        <X />
+      </button>
+    </div>
+  </dialog>
+</section>
+<script>
+  document.querySelectorAll<HTMLElement>(".gallery").forEach((section) => {
+    const cards = Array.from(
+      section.querySelectorAll<HTMLElement>(".comparison"),
+    );
+    const modal = section.querySelector<HTMLDialogElement>(".viewer")!;
+    const slot = modal.querySelector<HTMLElement>(".preview-slot")!;
+    let index = 0;
+    function display(n: number) {
+      index = (n + cards.length) % cards.length;
+      const original = cards[index];
+      const copy = original.cloneNode(true) as HTMLElement;
+      const zoom = copy.querySelector("button")!;
+      zoom.setAttribute("aria-label", "Закрыть фото");
+      zoom.onclick = () => modal.close();
+      copy.querySelectorAll("img").forEach((img) => (img.loading = "eager"));
+      const slider = copy.querySelector("input")!;
+      slider.value = original.querySelector("input")!.value;
+      slot.replaceChildren(copy);
+      modal.querySelector("b")!.textContent = original.dataset.title!;
+      if (!modal.open) modal.showModal();
+      slider.focus({ preventScroll: true });
+    }
+    section.addEventListener("input", (e) => {
+      const range = e.target as HTMLInputElement;
+      if (range.type === "range")
+        range.parentElement!.style.setProperty("--pos", range.value + "%");
+    });
+    cards.forEach(
+      (card, i) => (card.querySelector("button")!.onclick = () => display(i)),
+    );
+    // A tap enlarges the picture. A horizontal drag anywhere on it moves the divider.
+    let drag:
+      { button: HTMLButtonElement; start: number; moved: boolean } | undefined;
+    section.addEventListener("pointerdown", (e) => {
+      const button = (e.target as Element).closest<HTMLButtonElement>(".zoom");
+      if (!button || !e.isPrimary || e.button !== 0) return;
+      drag = { button, start: e.clientX, moved: false };
+      button.setPointerCapture(e.pointerId);
+    });
+    section.addEventListener("pointermove", (e) => {
+      if (!drag || !drag.button.hasPointerCapture(e.pointerId)) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.start) < 5) return;
+      drag.moved = true;
+      const bounds = drag.button.getBoundingClientRect();
+      const range = drag.button.parentElement!.querySelector("input")!;
+      range.value = String(((e.clientX - bounds.left) / bounds.width) * 100);
+      range.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    section.addEventListener("pointercancel", () => (drag = undefined));
+    section.addEventListener(
+      "click",
+      (e) => {
+        if (
+          drag?.moved &&
+          e.detail > 0 &&
+          drag.button.contains(e.target as Node)
+        )
+          e.stopPropagation();
+        drag = undefined;
+      },
+      true,
+    );
+    modal
+      .querySelector(".prev")
+      ?.addEventListener("click", () => display(index - 1));
+    modal
+      .querySelector(".next")
+      ?.addEventListener("click", () => display(index + 1));
+    modal
+      .querySelector(".close")!
+      .addEventListener("click", () => modal.close());
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.close();
+    });
+    modal.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.key === "ArrowRight") display(index + 1);
+      if (e.key === "ArrowLeft") display(index - 1);
+    });
+  });
+</script>
+<style>
+  h2 span {
+    color: var(--clay);
+  }
+  .section-top {
+    margin-bottom: 13px;
+  }
+  .hint {
+    color: var(--muted);
+    margin-bottom: 26px;
+  }
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    grid-auto-flow: dense;
+  }
+  .comparison {
+    position: relative;
+    min-width: 0;
+    aspect-ratio: 1/1.07;
+    isolation: isolate;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--sand);
+  }
+  .comparison.wide {
+    grid-column: span 2;
+    aspect-ratio: 1.93;
+  }
+  .zoom,
+  .comparison img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: zoom-in;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .comparison img {
+    pointer-events: none;
+  }
+  .work-grid .comparison:not(.wide) img {
+    object-position: 44% center;
+  }
+  .before {
+    clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+  }
+  .divider {
+    position: absolute;
+    inset: 0 auto 0 var(--pos);
+    transform: translateX(-50%);
+    width: 4px;
+    background: var(--teal);
+    display: grid;
+    place-content: center;
+    pointer-events: none;
+  }
+  .divider span {
+    display: grid;
+    place-items: center;
+    background: var(--teal);
+    color: white;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  input {
+    position: absolute;
+    left: calc(var(--pos) - 24px);
+    top: calc(50% - 24px);
+    height: 48px;
+    width: 48px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .zoom:active {
+    cursor: ew-resize;
+  }
+  .comparison:has(:focus-visible) {
+    outline: 3px solid var(--clay);
+    outline-offset: -3px;
+  }
+  .viewer {
+    width: min(1100px, 96vw, 142dvh);
+    padding: 10px;
+    border-radius: 22px;
+  }
+  .viewer .comparison {
+    aspect-ratio: 2;
+  }
+  .viewer .comparison img {
+    cursor: zoom-out;
+    object-fit: contain;
+  }
+  .viewer .zoom {
+    cursor: zoom-out;
+  }
+  .viewer-footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px 2px;
+  }
+  .viewer-footer b {
+    margin: auto;
+    text-align: center;
+  }
+  @media (min-width: 861px) {
+    .gallery:has(.limited) {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      align-content: start;
+      column-gap: 5%;
+      grid-template-rows: auto 1fr;
+    }
+    .gallery:has(.limited) .section-top {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .limited {
+      grid-column: 2;
+      grid-row: 1/3;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+    .limited .comparison {
+      aspect-ratio: 0.96;
+    }
+    .limited .wide {
+      aspect-ratio: 1.95;
+    }
+  }
+  .limited .comparison:not(.wide):only-child {
+    grid-column: span 2;
+    aspect-ratio: 1.95;
+  }
+  .limited .comparison:not(.wide):only-child img {
+    object-position: center;
+  }
+  @media (max-width: 860px) {
+    .work-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .divider span {
+      width: 37px;
+      height: 37px;
+    }
+    .viewer-footer {
+      font-size: 13px;
+      gap: 6px;
+    }
+    .viewer-footer .round {
+      width: 34px;
+      height: 34px;
+    }
+    .viewer {
+      padding: 5px;
+    }
+  }
+  @media (max-width: 640px) {
+    .section-top {
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .hint {
+      font-size: 14px;
+    }
+    .viewer-footer {
+      padding: 10px 4px;
+    }
+  }
+</style>

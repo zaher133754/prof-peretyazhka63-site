@@ -1,0 +1,33 @@
+---
+import Stars from "./Stars.astro";
+import { getReviews, reviewsLabel } from "../data/reviews";
+const feed = await getReviews();
+---
+
+<a
+  class="rating"
+  href="#reviews"
+  aria-label={
+    feed
+      ? "Яндекс, рейтинг " +
+        feed.rating.toLocaleString("ru-RU") +
+        " из 5, " +
+        reviewsLabel(feed.entries.length)
+      : "Отзывы на Яндексе"
+  }
+>
+  <span class="ya" aria-hidden="true">
+    Я
+  </span>
+  {feed && (
+    <>
+      <b>{feed.rating.toLocaleString("ru-RU")}</b>
+      <Stars count={feed.rating} />
+    </>
+  )}
+  <span class="review-count">
+    {feed
+      ? reviewsLabel(feed.entries.length) + " на Яндексе"
+      : "Отзывы на Яндексе"}
+  </span>
+</a>

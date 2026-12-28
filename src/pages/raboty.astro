@@ -1,0 +1,14 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Compare from "../components/Compare.astro";
+import Portfolio from "../components/Portfolio.astro";
+---
+
+<Layout
+  title="Работы до и после перетяжки мебели | Проф Перетяжка 63"
+  description="Сравните обивку диванов, кресел, стульев и кроватей до и после перетяжки. Фото готовой мебели в интерьере и в мастерской в Самарской области."
+  crumbs={[[Astro.url.pathname, "Наши работы"]]}
+>
+  <Compare page />
+  <Portfolio />
+</Layout>

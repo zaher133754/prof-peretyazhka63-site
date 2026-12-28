@@ -1,0 +1,24 @@
+---
+import { Plus } from "@lucide/astro";
+import { faq } from "../data/business";
+---
+
+<section id="faq" class="container split faq">
+  <div>
+    <h2>Частые вопросы</h2>
+    <button class="text-link" data-request="callback">
+      Задать вопрос мастеру
+    </button>
+  </div>
+  <div>
+    {faq.map(([q, a]) => (
+      <details>
+        <summary>
+          {q}
+          <Plus />
+        </summary>
+        <p>{a}</p>
+      </details>
+    ))}
+  </div>
+</section>

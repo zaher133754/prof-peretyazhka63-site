@@ -1,0 +1,19 @@
+---
+import { Star } from "@lucide/astro";
+const { count = 5 } = Astro.props;
+---
+
+<span
+  class="stars"
+  aria-label={count.toLocaleString("ru-RU") + " из 5"}
+  role="img"
+>
+  {[1, 2, 3, 4, 5].map((i) => (
+    <Star
+      size={19}
+      fill="currentColor"
+      stroke-width={1.5}
+      class={i > Math.round(count) ? "empty" : ""}
+    />
+  ))}
+</span>

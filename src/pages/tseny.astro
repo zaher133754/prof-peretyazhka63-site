@@ -1,0 +1,98 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { services, serviceUrl, priceLabel } from "../data/services";
+import { ArrowUpRight } from "@lucide/astro";
+import FAQ from "../components/FAQ.astro";
+const rows = services.map((s) => ({
+  label: s.full || s.name,
+  price: s.price,
+  url: serviceUrl(s),
+}));
+rows.splice(1, 0, {
+  label: "Замена обивки дивана",
+  price: 5000,
+  url: serviceUrl(services[0]),
+});
+---
+
+<Layout
+  title="Цены на перетяжку и ремонт мебели в Самаре | Проф Перетяжка 63"
+  description="Стоимость перетяжки дивана от 8 000 ₽, кресла от 4 000 ₽, стула от 1 000 ₽. Посмотрите цены на услуги мастерской в Самаре и получите расчёт по фото."
+  crumbs={[[Astro.url.pathname, "Цены"]]}
+>
+  <div class="container">
+    <h1 class="page-title">Цены на перетяжку и ремонт мебели в Самаре</h1>
+  </div>
+  <section class="container split">
+    <div>
+      <h2>Сколько стоит работа</h2>
+      <p class="lead">
+        В таблице указаны начальные цены. Для точного расчёта мастер уточнит
+        размеры, расход материала и состояние основы.
+      </p>
+      <button data-request="photo" class="btn">
+        Узнать цену по фото
+      </button>
+    </div>
+    <div class="prices">
+      {rows.map((row) => (
+        <a href={row.url}>
+          <span>{row.label}</span>
+          <b>{priceLabel(row.price)}</b>
+          <ArrowUpRight size={19} />
+        </a>
+      ))}
+    </div>
+  </section>
+  <section class="container story">
+    <img
+      src="/photos/repair.webp"
+      alt="Ремонт каркаса мягкой мебели"
+      loading="lazy"
+      width="762"
+      height="506"
+    />
+    <div>
+      <h2>Что влияет на цену</h2>
+      <p>
+        У двух диванов одинаковой длины расход ткани может заметно отличаться.
+        На объёмные подлокотники, съёмные подушки и совмещение крупного рисунка
+        нужно больше материала. Ремонт пружин, замену поролона и другие работы
+        согласуем отдельно.
+      </p>
+      <a class="text-link" href="/stati/foto-dlya-rascheta/">
+        Какие фото прислать <ArrowUpRight size={18} />
+      </a>
+    </div>
+  </section>
+  <FAQ />
+</Layout>
+<style>
+  .prices a {
+    display: flex;
+    align-items: center;
+    padding: 19px 0;
+    gap: 14px;
+    border-bottom: 1px solid var(--line);
+    font-size: clamp(15px, 1.3vw, 20px);
+  }
+  .prices a:first-child {
+    border-top: 1px solid var(--line);
+  }
+  .prices b {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .prices a:hover,
+  .prices svg {
+    color: var(--clay);
+  }
+  .btn {
+    margin-top: 22px;
+  }
+  @media (max-width: 480px) {
+    .prices a {
+      gap: 7px;
+    }
+  }
+</style>

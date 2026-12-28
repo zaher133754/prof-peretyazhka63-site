@@ -1,0 +1,190 @@
+---
+import { ArrowUpRight, ArrowLeft, ArrowRight } from "@lucide/astro";
+import { getReviews, reviewsLabel } from "../data/reviews";
+import { shop } from "../data/business";
+import Stars from "./Stars.astro";
+const { all = false } = Astro.props;
+const feed = await getReviews();
+const fmt = new Intl.DateTimeFormat("ru-RU", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  timeZone: "Europe/Samara",
+});
+---
+
+<section class="container reviews" id="reviews" data-carousel>
+  <div class="section-top">
+    <div>
+      {all ? <h1>Отзывы клиентов</h1> : <h2>Отзывы клиентов</h2>}
+      <div class="rating">
+        <span class="ya">Я</span>
+        {feed && (
+          <>
+            <b>{feed.rating.toLocaleString("ru-RU")}</b>
+            <Stars count={feed.rating} />
+          </>
+        )}
+        <a
+          class="review-count"
+          target="_blank"
+          rel="noopener"
+          href={shop.map + "reviews/"}
+        >
+          {feed
+            ? reviewsLabel(feed.entries.length) + " на Яндексе"
+            : "Читать на Яндексе"}
+        </a>
+      </div>
+    </div>
+    {feed && !all && (
+      <div class="actions">
+        <a href="/otzyvy/" class="text-link">
+          Все отзывы <ArrowUpRight size={19} />
+        </a>
+        <button
+          class="round"
+          data-direction="-1"
+          aria-label="Предыдущие отзывы"
+        >
+          <ArrowLeft />
+        </button>
+        <button class="round" data-direction="1" aria-label="Следующие отзывы">
+          <ArrowRight />
+        </button>
+      </div>
+    )}
+  </div>
+  {feed ? (
+    <div class:list={["reviews-list", { track: !all }]}>
+      {feed.entries.map((r) => (
+        <article class="review">
+          <div>
+            <strong>{r.author}</strong>
+            <span>Яндекс</span>
+          </div>
+          <time datetime={r.date}>{fmt.format(new Date(r.date))}</time>
+          <Stars count={r.rating} />
+          <p>{r.text}</p>
+          <button type="button" class="text-link" aria-expanded="false" hidden>
+            Читать полностью
+          </button>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <iframe
+      title="Отзывы на Яндекс Картах"
+      loading="lazy"
+      src={"https://yandex.ru/maps-reviews-widget/" + shop.id + "?comments"}
+      width="560"
+      height="650"
+    ></iframe>
+  )}
+</section>
+<script>
+  import "../scripts/carousel";
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const text = target.querySelector("p")!;
+      const btn = target.querySelector("button")!;
+      if (btn.getAttribute("aria-expanded") === "false")
+        btn.hidden = text.scrollHeight <= text.clientHeight + 1;
+    }
+  });
+  document.querySelectorAll<HTMLElement>(".review").forEach((card) => {
+    card.classList.add("collapsible");
+    observer.observe(card);
+    const btn = card.querySelector("button")!;
+    btn.onclick = () => {
+      const expanded = card.classList.toggle("expanded");
+      btn.textContent = expanded ? "Свернуть" : "Читать полностью";
+      btn.setAttribute("aria-expanded", String(expanded));
+    };
+  });
+</script>
+<style>
+  .reviews .rating {
+    margin-top: 16px;
+  }
+  .reviews-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  .reviews-list.track {
+    display: flex;
+  }
+  .review {
+    padding: 26px;
+    background: var(--sand-light);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    min-width: 0;
+    flex: 0 0 calc((100% - 40px) / 3);
+    min-height: 320px;
+    overflow-wrap: anywhere;
+  }
+  .review > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 18px;
+  }
+  .review > div span {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .review time {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin: 2px 0 16px;
+  }
+  .review p {
+    white-space: pre-line;
+    font-size: 16px;
+    margin-top: 12px;
+  }
+  .collapsible:not(.expanded) p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+  }
+  .review .text-link {
+    padding-top: 12px;
+    font-size: 14px;
+  }
+  @media (max-width: 980px) {
+    .review {
+      flex-basis: calc((100% - 20px) / 2);
+    }
+    .reviews-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 680px) {
+    .review {
+      flex-basis: 95%;
+      padding: 20px;
+      min-height: auto;
+    }
+    .reviews-list {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .section-top {
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .actions {
+      width: 100%;
+    }
+    .actions a {
+      margin-right: auto;
+    }
+  }
+</style>

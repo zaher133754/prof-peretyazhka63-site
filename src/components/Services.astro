@@ -1,0 +1,61 @@
+---
+import { ArrowRight, ArrowUpRight, ArrowLeft } from "@lucide/astro";
+import { services, serviceUrl, priceLabel } from "../data/services";
+interface Props {
+  preview?: boolean;
+}
+const { preview = false } = Astro.props;
+---
+
+<section
+  id="services"
+  class:list={["container", { "service-preview": preview }]}
+  data-carousel
+>
+  {preview && (
+    <div class="section-top">
+      <h2>Наши услуги</h2>
+      <div class="actions">
+        <a href="/uslugi/" class="text-link">
+          Все услуги <ArrowUpRight size={20} />
+        </a>
+        <button
+          class="round"
+          data-direction="-1"
+          aria-label="Предыдущие услуги"
+        >
+          <ArrowLeft />
+        </button>
+        <button class="round" data-direction="1" aria-label="Следующие услуги">
+          <ArrowRight />
+        </button>
+      </div>
+    </div>
+  )}
+  <div class:list={["services", { track: preview }]}>
+    {services.map((s) => (
+      <a class="service-card" href={serviceUrl(s)}>
+        <img
+          src={"/photos/" + s.image + ".webp"}
+          loading="lazy"
+          decoding="async"
+          width="762"
+          height="506"
+          alt=""
+        />
+        <div>
+          <div>
+            {preview ? <h3>{s.name}</h3> : <h2>{s.name}</h2>}
+            <span>{priceLabel(s.price)}</span>
+          </div>
+          <span class="round">
+            <ArrowUpRight />
+          </span>
+        </div>
+      </a>
+    ))}
+  </div>
+</section>
+<script>
+  import "../scripts/carousel";
+</script>

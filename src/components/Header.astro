@@ -1,0 +1,120 @@
+---
+import Brand from "./Brand.astro";
+import Social from "./Social.astro";
+import { shop, nav } from "../data/business";
+import { services, serviceUrl } from "../data/services";
+import { ChevronDown, Menu, X, Phone, ArrowUpRight } from "@lucide/astro";
+const path = Astro.url.pathname;
+---
+
+<header class="site-header" id="top">
+  <div class="container header-content">
+    <Brand />
+    <nav id="main-menu" aria-label="Основное меню">
+      {nav.map(([url, label], i) =>
+        i === 0 ? (
+          <div class="with-dropdown">
+            <div>
+              <a
+                href={url}
+                aria-current={path.startsWith(url) ? "page" : undefined}
+              >
+                {label}
+              </a>
+              <button
+                type="button"
+                aria-controls="sub-menu"
+                aria-expanded="false"
+                aria-label="Список услуг"
+              >
+                <ChevronDown size={16} />
+              </button>
+            </div>
+            <div id="sub-menu" hidden>
+              {services.map((service) => (
+                <a href={serviceUrl(service)}>{service.name}</a>
+              ))}
+              <a class="text-link" href={url}>
+                Все услуги <ArrowUpRight size={17} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <a
+            href={url}
+            aria-current={path.startsWith(url) ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ),
+      )}
+      <div class="menu-extra">
+        <button class="btn" data-request="photo">
+          Расчёт по фото
+        </button>
+        <Social />
+      </div>
+    </nav>
+    <div class="header-end">
+      <Social />
+      <div class="call">
+        <a class="number" href={"tel:" + shop.tel}>
+          <Phone size={18} />
+          {shop.phone}
+        </a>
+        <button type="button" data-request="callback">
+          Заказать звонок
+        </button>
+      </div>
+      <button
+        class="nav-toggle round"
+        aria-label="Открыть меню"
+        aria-expanded="false"
+        aria-controls="main-menu"
+      >
+        <Menu />
+        <X />
+      </button>
+    </div>
+  </div>
+</header>
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle")!;
+  const nav = document.querySelector<HTMLElement>("#main-menu")!;
+  const dropdown = nav.querySelector<HTMLButtonElement>(
+    ".with-dropdown button",
+  )!;
+  const sub = nav.querySelector<HTMLElement>("#sub-menu")!;
+  const showSub = (open: boolean) => {
+    sub.hidden = !open;
+    dropdown.setAttribute("aria-expanded", String(open));
+  };
+  const show = (open: boolean) => {
+    nav.classList.toggle("open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+    if (!open) showSub(false);
+  };
+  toggle.onclick = () => show(!nav.classList.contains("open"));
+  dropdown.onclick = () => showSub(Boolean(sub.hidden));
+  document.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    if (!t.closest(".with-dropdown")) showSub(false);
+    if (!t.closest(".site-header") || t.closest("a,[data-request]"))
+      show(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (!sub.hidden) {
+        showSub(false);
+        dropdown.focus();
+      } else if (nav.classList.contains("open")) {
+        show(false);
+        toggle.focus();
+      }
+    }
+  });
+  document.addEventListener("focusin", (e) => {
+    if (!(e.target as Element).closest(".site-header")) show(false);
+  });
+</script>

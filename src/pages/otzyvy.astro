@@ -1,0 +1,12 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Reviews from "../components/Reviews.astro";
+---
+
+<Layout
+  title="Отзывы о перетяжке мебели в Самаре | Проф Перетяжка 63"
+  description="Отзывы клиентов мастерской «Проф Перетяжка 63» с Яндекс Карт. Читайте впечатления о перетяжке диванов, кресел и другой мебели в Самаре и области."
+  crumbs={[[Astro.url.pathname, "Отзывы"]]}
+>
+  <Reviews all />
+</Layout>
