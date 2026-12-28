@@ -6,6 +6,7 @@ import {
   ArrowRight,
   X,
 } from "@lucide/astro";
+import { dimensions } from "../data/seo";
 import { works } from "../data/services";
 interface Props {
   preview?: boolean;
@@ -45,7 +46,7 @@ const positions = [52, 60, 37, 48, 54, 42, 38, 61];
     увеличить.
   </p>
   <div class:list={["work-grid", { limited: ids && list.length < 4 }]}>
-    {list.map((w, i) => (
+    {list.map(async (w, i) => (
       <div
         class:list={["comparison", { wide: w.wide }]}
         data-title={w.title}
@@ -53,12 +54,15 @@ const positions = [52, 60, 37, 48, 54, 42, 38, 61];
       >
         <button class="zoom" aria-label={"Увеличить фото — " + w.title}>
           <img
-            loading="lazy"
+            loading={page && i < 2 ? "eager" : "lazy"}
+            fetchpriority={page && i === 0 ? "high" : "auto"}
+            {...await dimensions("/works/" + w.id + "-after.webp")}
             src={"/works/" + w.id + "-after.webp"}
             alt={w.title + " после перетяжки"}
           />
           <img
-            loading="lazy"
+            loading={page && i < 2 ? "eager" : "lazy"}
+            {...await dimensions("/works/" + w.id + "-before.webp")}
             class="before"
             src={"/works/" + w.id + "-before.webp"}
             alt={w.title + " до перетяжки"}

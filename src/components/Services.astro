@@ -33,11 +33,12 @@ const { preview = false } = Astro.props;
     </div>
   )}
   <div class:list={["services", { track: preview }]}>
-    {services.map((s) => (
+    {services.map((s, i) => (
       <a class="service-card" href={serviceUrl(s)}>
         <img
           src={"/photos/" + s.image + ".webp"}
-          loading="lazy"
+          loading={!preview && i < 2 ? "eager" : "lazy"}
+          fetchpriority={!preview && i === 0 ? "high" : "auto"}
           decoding="async"
           width="762"
           height="506"

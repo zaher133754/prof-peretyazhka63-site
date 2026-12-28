@@ -1,5 +1,6 @@
 ---
 import { shop } from "../../data/business";
+import { dimensions } from "../../data/seo";
 import Layout from "../../layouts/Layout.astro";
 import { articles, articleUrl } from "../../data/articles";
 import { services, serviceUrl } from "../../data/services";
@@ -16,10 +17,12 @@ const next =
   articles[
     (articles.findIndex((entry) => entry.slug === a.slug) + 1) % articles.length
   ];
+const description = "description" in a ? a.description : a.lead;
 const schema = {
   "@type": "Article",
   headline: a.title,
-  description: a.lead,
+  description,
+  inLanguage: "ru-RU",
   articleSection: a.category,
   author: { "@id": new URL("/#workshop", Astro.site).href },
   publisher: { "@id": new URL("/#workshop", Astro.site).href },
@@ -28,8 +31,9 @@ const schema = {
 
 <Layout
   title={a.title + " | Проф Перетяжка 63"}
-  description={a.lead.length > 200 ? a.lead.split(". ")[0] + "." : a.lead}
+  description={description}
   image={a.image}
+  imageAlt={a.alt}
   schema={schema}
   crumbs={[
     ["/stati/", "Статьи"],
@@ -44,8 +48,7 @@ const schema = {
       src={a.image}
       alt={a.alt}
       class:list={{ cover: "paragraphs" in a }}
-      width={"paragraphs" in a ? 1200 : 762}
-      height={"paragraphs" in a ? 480 : 506}
+      {...await dimensions(a.image)}
       fetchpriority="high"
     />
     {"paragraphs" in a

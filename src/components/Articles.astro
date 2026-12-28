@@ -1,7 +1,10 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
+import { dimensions } from "../data/seo";
 import { articles, articleUrl } from "../data/articles";
 const { preview = false } = Astro.props;
+const thumbnail = (image: string) =>
+  image.replace(/^(\/portfolio\/.+)\.webp$/, "$1-sm.webp");
 ---
 
 <section id="articles" class="container">
@@ -28,22 +31,21 @@ const { preview = false } = Astro.props;
     </div>
   )}
   <div class="article-grid">
-    {(preview ? articles.slice(0, 3) : articles).map((a, i) => (
+    {(preview ? articles.slice(0, 3) : articles).map(async (a, i) => (
       <a href={articleUrl(a)} data-article={a.category}>
         <div>
           <img
-            src={a.image.replace(/^(\/portfolio\/.+)\.webp$/, "$1-sm.webp")}
+            src={thumbnail(a.image)}
             loading={preview || i > 2 ? "lazy" : "eager"}
             alt=""
             class:list={{ cover: "paragraphs" in a }}
-            width={"paragraphs" in a ? 1200 : 762}
-            height={"paragraphs" in a ? 480 : 506}
+            {...await dimensions(thumbnail(a.image))}
           />
         </div>
         <div class="summary">
           <span>{a.category}</span>
           {preview ? <h3>{a.title}</h3> : <h2>{a.title}</h2>}
-          {preview && <p>{a.lead.split(". ")[0]}.</p>}
+          {preview && <p>{a.lead.split(/(?<=[.!?])\s/)[0]}</p>}
         </div>
       </a>
     ))}

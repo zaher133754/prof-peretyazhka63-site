@@ -26,6 +26,7 @@ const materials = [
   title="Ткани и материалы для перетяжки мебели в Самаре | Проф Перетяжка 63"
   description="Сравните велюр, флок, рогожку, экокожу и кожу. Подберём обивку для дивана, кресел и стульев с учётом освещения, нагрузки и способов ухода."
   image="material-2"
+  imageAlt="Образцы мебельного велюра"
   cta={false}
   crumbs={[[Astro.url.pathname, "Ткани"]]}
 >
@@ -44,8 +45,9 @@ const materials = [
     <img
       src="/photos/material-2.webp"
       alt="Мягкий велюр разных оттенков"
-      width="762"
-      height="506"
+      width="1072"
+      height="1137"
+      fetchpriority="high"
     />
   </section>
   <section class="container split">
@@ -72,8 +74,8 @@ const materials = [
     <img
       src="/photos/material-1.webp"
       alt="Палитра образцов мебельной ткани"
-      width="762"
-      height="506"
+      width="985"
+      height="1129"
       loading="lazy"
     />
     <div>

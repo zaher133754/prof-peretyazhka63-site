@@ -1,4 +1,5 @@
 ---
+import { itemList } from "../data/seo";
 import Layout from "../layouts/Layout.astro";
 import { services, serviceUrl, priceLabel } from "../data/services";
 import { Camera, ArrowUpRight } from "@lucide/astro";
@@ -19,6 +20,11 @@ const rows = services.flatMap((s) => {
 
 <Layout
   cta={false}
+  schema={itemList(
+    rows.map((r) => ({ name: r.label, url: new URL(r.url, Astro.site).href })),
+  )}
+  image="/portfolio/navy.webp"
+  imageAlt="Синий диван после перетяжки"
   title="Цены на перетяжку и ремонт мебели в Самаре | Проф Перетяжка 63"
   description="Стоимость перетяжки дивана от 8 000 ₽, кресла от 4 000 ₽, стула от 1 000 ₽. Посмотрите цены на услуги мастерской в Самаре и получите расчёт по фото."
   crumbs={[[Astro.url.pathname, "Цены"]]}

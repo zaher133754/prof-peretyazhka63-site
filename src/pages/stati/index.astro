@@ -1,4 +1,6 @@
 ---
+import { articles, articleUrl } from "../../data/articles";
+import { itemList } from "../../data/seo";
 import Layout from "../../layouts/Layout.astro";
 import Articles from "../../components/Articles.astro";
 ---
@@ -6,7 +8,14 @@ import Articles from "../../components/Articles.astro";
 <Layout
   title="Статьи о перетяжке, ремонте и тканях | Проф Перетяжка 63"
   description="Советы мастерской о ремонте мягкой мебели. Как выбрать ткань для дома с кошкой, оценить просевшее сиденье и подготовить фотографии для расчёта."
-  image="material-0"
+  schema={itemList(
+    articles.map((a) => ({
+      name: a.title,
+      url: new URL(articleUrl(a), Astro.site).href,
+    })),
+  )}
+  image={articles[0].image}
+  imageAlt={articles[0].alt}
   crumbs={[[Astro.url.pathname, "Статьи"]]}
 >
   <div class="container">

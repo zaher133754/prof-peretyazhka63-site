@@ -1,5 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
+import { articles, articleUrl } from "../../data/articles";
 import Compare from "../../components/Compare.astro";
 import Portfolio from "../../components/Portfolio.astro";
 import { services, priceLabel, type Service } from "../../data/services";
@@ -15,9 +16,11 @@ interface Props {
 }
 const { service: s } = Astro.props;
 const name = s.full || s.name;
+const tips = articles.filter((a) => a.service === s.image).slice(0, 2);
 const schema = {
   "@type": "Service",
   name,
+  serviceType: name,
   description: s.lead,
   areaServed: ["Самара", "Самарская область"],
   provider: { "@id": new URL("/#workshop", Astro.site).href },
@@ -39,12 +42,13 @@ const schema = {
 <Layout
   title={
     name +
-    " в Самаре " +
-    (s.price ? priceLabel(s.price) : "") +
+    " в Самаре" +
+    (s.price ? " " + priceLabel(s.price) : "") +
     " | Проф Перетяжка 63"
   }
   description={s.lead + " Расчёт по фото в Самаре."}
   image={s.image}
+  imageAlt={name}
   furniture={s.item}
   brief={s.brief}
   crumbs={[
@@ -100,9 +104,29 @@ const schema = {
   </section>
   <Compare ids={s.works} />
   <Portfolio preview service={s.image} />
+  {tips.length > 0 && (
+    <section class="container split tips">
+      <h2>Советы мастерской</h2>
+      <div>
+        {tips.map((a) => (
+          <a href={articleUrl(a)} class="text-link">
+            {a.title} <ArrowUpRight size={19} />
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 </Layout>
 <style>
-  .split .text-link {
+  .tips .text-link {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    padding-block: 18px;
+    font-size: clamp(17px, 1.3vw, 20px);
+    line-height: 1.45;
+  }
+  .split:not(.tips) .text-link {
     margin-top: 20px;
   }
   .detail strong {

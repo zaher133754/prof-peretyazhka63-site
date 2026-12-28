@@ -3,6 +3,7 @@ import { questions } from "./src/data/quiz.js";
 
 import crypto from "node:crypto";
 import { lookup } from "node:dns/promises";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import express from "express";
@@ -187,27 +188,44 @@ export function createApp({
   );
 
   const dist = path.join(ROOT_DIR, "dist");
-  app.get(/^(.*\/)index\.html$/, (request, response) => {
-    const url = new URL(request.originalUrl, "http://localhost");
-    response.redirect(301, url.pathname.replace(/^\/+/, "/").slice(0, -10) + url.search);
+  // Only redirect aliases of actual built pages. Keep campaign tags and filters.
+  const pages = new Set(
+    (existsSync(dist) ? readdirSync(dist, { recursive: true }) : [])
+      .filter(file => path.basename(file) === "index.html")
+      .map(file => "/" + file.split(path.sep).join("/").replace(/index\.html$/, ""))
+  );
+  app.get(/^\/[a-z\d\/-]*(?:index\.html)?$/i, (request, response, next) => {
+    const route = request.path.toLowerCase()
+      .replace(/\/+/g, "/")
+      .replace(/\/index\.html$/, "/")
+      .replace(/\/?$/, "/");
+    if (route === request.path || !pages.has(route)) return next();
+    response.redirect(301, route + request.originalUrl.slice(request.path.length));
   });
+  function notFound(response, next) {
+    response.set({ "X-Robots-Tag": "noindex", "Cache-Control": "no-store" });
+    response.status(404).sendFile(path.join(dist, "404.html"), error => {
+      if (error && !response.headersSent) response.status(404).type("text/plain").send("Страница не найдена");
+      else if (error) next(error);
+    });
+  }
+  app.get("/404.html", (_request, response, next) => notFound(response, next));
   app.use(express.static(dist, {
     dotfiles: "deny",
+    redirect: false,
     setHeaders(response, filename) {
-      if (filename.endsWith(".html")) response.set("Cache-Control", "no-cache");
+      if (/\.(?:html|xml|txt)$/.test(filename)) response.set("Cache-Control", "no-cache");
       else if (config.nodeEnv === "production") response.set("Cache-Control",
         filename.includes(path.sep + "_astro" + path.sep) ? "public, max-age=31536000, immutable" : "public, max-age=86400");
     }
   }));
 
-  app.use((request, response) => {
+  app.use((request, response, next) => {
     if (request.path.startsWith("/api/")) {
       response.status(404).json({ ok: false, message: "Адрес API не найден." });
       return;
     }
-    response.status(404).sendFile(path.join(dist, "404.html"), error => {
-      if (error && !response.headersSent) response.status(404).type("text/plain").send("Страница не найдена");
-    });
+    notFound(response, next);
   });
 
   app.use((error, _request, response, _next) => {
