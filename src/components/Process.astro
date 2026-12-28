@@ -1,0 +1,163 @@
+---
+import { ArrowRight } from "@lucide/astro";
+const steps = [
+  "Оцениваем работу по фото",
+  "Приезжаем на замер",
+  "Подбираем обивку и согласуем цену",
+  "Снимаем старую обивку",
+  "Меняем изношенный поролон",
+  "Раскраиваем ткань",
+  "Шьём новые чехлы",
+  "Обтягиваем мебель и проверяем швы",
+];
+---
+
+<section id="process" class="container">
+  <h2>
+    Как мы <span>работаем</span>
+  </h2>
+  <ol>
+    {steps.map((step, i) => (
+      <li
+        style={{
+          "--x": ((i % 4) * 100) / 3 + "%",
+          "--y": Math.floor(i / 4) * 100 + "%",
+        }}
+      >
+        <div>
+          <b aria-hidden="true">{i + 1}</b>
+          <span>{step}</span>
+        </div>
+        <ArrowRight aria-hidden="true" size={23} stroke-width={2.5} />
+      </li>
+    ))}
+  </ol>
+</section>
+<style>
+  h2 {
+    text-align: center;
+    margin-bottom: clamp(24px, 3vw, 40px);
+  }
+  h2 span {
+    color: var(--clay);
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(20px, 2vw, 32px);
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+  }
+  li div {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: start;
+    gap: 25px;
+    aspect-ratio: 1;
+    padding: 7%;
+    color: white;
+    background: var(--ink);
+  }
+  li div::before,
+  li div::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  li div::before {
+    background: url("/photos/steps.webp") var(--x) var(--y) / 400% 200%
+      no-repeat;
+    transform: scale(1.015);
+  }
+  li div::after {
+    background: linear-gradient(
+      0deg,
+      rgb(6 21 20 / 93%),
+      rgb(6 21 20 / 63%) 24%,
+      transparent 62%
+    );
+  }
+  b,
+  svg {
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--paper);
+    color: var(--teal);
+  }
+  b {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+  }
+  li span {
+    font: 680 clamp(16px, 1.35vw, 22px)/1.25 var(--title);
+    letter-spacing: -0.025em;
+    text-wrap: pretty;
+  }
+  svg {
+    position: absolute;
+    right: calc(clamp(20px, 2vw, 32px) / -2);
+    top: 50%;
+    transform: translate(50%, -50%);
+    z-index: 1;
+    padding: 8px;
+    width: 42px;
+    height: 42px;
+  }
+  li:nth-child(4n) svg {
+    display: none;
+  }
+  @media (max-width: 950px) {
+    ol {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    li:nth-child(even) svg {
+      display: none;
+    }
+    li span {
+      font-size: clamp(14px, 3.2vw, 21px);
+    }
+  }
+  @media (max-width: 540px) {
+    ol {
+      gap: 14px;
+    }
+    li div {
+      border-radius: 12px;
+      gap: 14px;
+      aspect-ratio: 0.86;
+    }
+    b {
+      width: 26px;
+      height: 26px;
+      font-size: 14px;
+    }
+    li span {
+      font-size: clamp(13px, 3.55vw, 17px);
+    }
+    svg {
+      width: 28px;
+      height: 28px;
+      padding: 5px;
+      right: -7px;
+    }
+    li div::after {
+      background: linear-gradient(
+        0deg,
+        rgb(6 21 20 / 96%),
+        rgb(6 21 20 / 68%) 32%,
+        transparent 76%
+      );
+    }
+  }
+</style>

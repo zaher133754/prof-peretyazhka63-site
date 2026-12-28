@@ -1,142 +1,51 @@
 ---
-import { shop } from "../data/business";
-import { Camera, Check, Phone, X, ArrowRight } from "@lucide/astro";
+import LeadFields from "./LeadFields.astro";
+import { Camera, Check, X } from "@lucide/astro";
 interface Props {
-  furniture: string;
-  brief?: string;
+  furniture?: string;
 }
-const { furniture, brief } = Astro.props;
+const { furniture } = Astro.props;
 ---
 
-<dialog
-  id="order"
-  aria-labelledby="order-title"
-  aria-describedby="order-intro"
-  data-brief={brief}
->
+<dialog id="order" aria-labelledby="order-title">
   <button class="round close" aria-label="Закрыть" type="button">
-    <X />
+    <X size={20} />
   </button>
-  <h2 id="order-title">Расчёт по фото</h2>
+  <h2 id="order-title">Расчёт стоимости</h2>
   <form enctype="multipart/form-data" action="/api/photo-request" method="post">
     <input type="hidden" name="requestType" value="photo" />
-    <input
-      type="text"
-      name="company_site"
-      autocomplete="off"
-      tabindex="-1"
-      hidden
-    />
-    <p id="order-intro" class="intro"></p>
-    <div class="field-pair">
-      <label>
-        Ваше имя
-        <input
-          name="name"
-          minlength="2"
-          maxlength="80"
-          autocomplete="name"
-          required
-          placeholder="Александр…"
-        />
-      </label>
-      <label>
-        Телефон
-        <input
-          type="tel"
-          name="phone"
-          inputmode="tel"
-          placeholder="+7 (___) ___-__-__"
-          autocomplete="tel"
-          maxlength="26"
-          required
-        />
-      </label>
-    </div>
-    <label>
-      Мебель
-      <select name="furniture">
-        {[
-          "Диван",
-          "Кресло",
-          "Стулья",
-          "Кровать",
-          "Кухонный уголок",
-          "Кожаная мебель",
-          "Мебель для бизнеса",
-          "Другое",
-        ].map((f) => (
-          <option selected={f === furniture}>{f}</option>
-        ))}
-      </select>
-    </label>
-    <label>
-      <span class="comment-label">Что нужно сделать?</span>{" "}
-      <span class="optional">(необязательно)</span>
-      <textarea
-        rows="2"
-        maxlength="1000"
-        name="comment"
-        placeholder="Например, заменить обивку сиденья…"
-      ></textarea>
-    </label>
-    <div class="photos">
-      <label class="upload">
-        <Camera size={21} />
-        <span>Прикрепить фото</span>
-        <input
-          type="file"
-          name="photos"
-          multiple
-          accept="image/png,image/jpeg,image/webp"
-          aria-describedby="limits photo-error"
-          required
-        />
-      </label>
-      <small id="limits">
-        До 5 фото JPG, PNG или WebP, до 10 МБ каждое и 18 МБ вместе
-      </small>
-      <p class="error" id="photo-error" role="alert"></p>
-      <div class="previews"></div>
-    </div>
-    <label class="consent">
-      <input type="checkbox" name="consent" required />
-      <span>
-        Соглашаюсь на{" "}
-        <a href="/privacy/" target="_blank" rel="noopener">
-          обработку персональных данных
-        </a>
-      </span>
-    </label>
-    <p role="alert" class="error"></p>
-    <button class="btn send" type="submit">
-      <span>Отправить заявку</span>
-      <ArrowRight />
-    </button>
+    {furniture && <input type="hidden" name="furniture" value={furniture} />}
+    <LeadFields label="Отправить заявку">
+      <div class="photos">
+        <label class="upload">
+          <Camera size={19} />
+          <span>Прикрепить фото</span>
+          <small>необязательно</small>
+          <input
+            type="file"
+            name="photos"
+            multiple
+            accept="image/png,image/jpeg,image/webp"
+            aria-describedby="photo-error"
+          />
+        </label>
+        <p id="photo-error" role="alert"></p>
+        <div class="previews"></div>
+      </div>
+    </LeadFields>
   </form>
   <div class="success" hidden role="status">
-    <Check size={44} />
-    <p>Мастер свяжется с вами в рабочее время.</p>
+    <Check size={38} />
+    <p>Мастер перезвонит вам в рабочее время.</p>
   </div>
-  <div class="alternatives">
-    <a href={shop.tg} target="_blank" rel="noopener">
-      Telegram
-    </a>
-    <a href={shop.vk} target="_blank" rel="noopener">
-      ВКонтакте
-    </a>
-  </div>
-  <a class="number" href={"tel:" + shop.tel}>
-    <Phone size={17} />
-    {shop.phone}
-  </a>
 </dialog>
 <script>
+  import { bindLead } from "../scripts/lead";
   const modal = document.querySelector<HTMLDialogElement>("#order")!;
   const form = modal.querySelector("form")!;
   const title = modal.querySelector("h2")!;
   const files = form.querySelector<HTMLInputElement>("[type=file]")!;
-  const phone = form.querySelector<HTMLInputElement>("[type=tel]")!;
+  const name = form.querySelector<HTMLInputElement>("[name=name]")!;
   const send = form.querySelector<HTMLButtonElement>(".send")!;
   const error = form.querySelector<HTMLElement>(":scope > .error")!;
   const photoError = form.querySelector<HTMLElement>("#photo-error")!;
@@ -192,7 +101,7 @@ const { furniture, brief } = Astro.props;
             )
           ? "Подойдут фото JPG, PNG или WebP."
           : fresh.some((f) => f.size > 10 * mb)
-            ? "Каждое фото должно быть меньше 10 МБ."
+            ? "Каждое фото может весить до 10 МБ."
             : fresh.reduce((s, f) => s + f.size, 0) > 18 * mb
               ? "Все фотографии вместе должны весить не больше 18 МБ."
               : "";
@@ -204,6 +113,16 @@ const { furniture, brief } = Astro.props;
     );
     updatePhotos();
   };
+
+  bindLead(form, () => {
+    photos = [];
+    photoMessage("");
+    updatePhotos();
+    form.hidden = true;
+    success.hidden = false;
+    title.textContent = "Заявка отправлена";
+    close.focus();
+  });
   document
     .querySelectorAll<HTMLButtonElement>("[data-request]")
     .forEach((button) => {
@@ -213,27 +132,18 @@ const { furniture, brief } = Astro.props;
           type.value = callback ? "callback" : "photo";
           title.textContent = callback
             ? "Консультация мастера"
-            : "Расчёт по фото";
-          form.querySelector(".intro")!.textContent = callback
-            ? "Оставьте номер телефона. Мастер перезвонит и ответит на ваши вопросы."
-            : modal.dataset.brief ||
-              "Покажите мебель целиком и места износа. Предварительный расчёт бесплатный.";
-          form.querySelector(".comment-label")!.textContent = callback
-            ? "О чём хотите спросить?"
-            : "Что нужно сделать?";
-          form.querySelector("textarea")!.placeholder = callback
-            ? "Например, можно ли заменить только подлокотники…"
-            : "Например, заменить обивку сиденья…";
-          photoMessage("");
+            : "Расчёт стоимости";
+          name.disabled = !callback;
+          name.closest("label")!.hidden = !callback;
           upload.hidden = callback;
           files.disabled = callback;
-          files.required = !callback;
           send.querySelector("span")!.textContent = callback
             ? "Заказать звонок"
             : "Отправить заявку";
+          error.textContent = "";
+          photoMessage("");
           success.hidden = true;
           form.hidden = false;
-          error.textContent = "";
         }
         modal.showModal();
         modal.scrollTop = 0;
@@ -252,121 +162,49 @@ const { furniture, brief } = Astro.props;
         modal.close();
     }
   };
-  phone.oninput = () => phone.setCustomValidity("");
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const digits = phone.value.replace(/\D/g, "").replace(/^8(?=\d{10}$)/, "7");
-    const number = digits.length === 10 ? "7" + digits : digits;
-    if (!/^7\d{10}$/.test(number)) {
-      phone.setCustomValidity(
-        "Введите номер полностью, например +7 927 123-45-67",
-      );
-      phone.reportValidity();
-      return;
-    }
-    if (send.disabled) return;
-    const body = new FormData(form);
-    body.set("phone", "+" + number);
-    const label = send.querySelector("span")!;
-    const previous = label.textContent;
-    label.textContent = "Отправляем…";
-    send.disabled = true;
-    error.textContent = "";
-    send.setAttribute("aria-busy", "true");
-    try {
-      const response = await fetch(form.action, { method: "POST", body });
-      const data = await response.json();
-      if (!response.ok || !data.ok) {
-        error.textContent = data.message || "Не удалось отправить заявку.";
-        return;
-      }
-      form.reset();
-      photos = [];
-      photoMessage("");
-      updatePhotos();
-      form.hidden = true;
-      success.hidden = false;
-      title.textContent = "Заявка отправлена";
-      close.focus();
-    } catch {
-      error.textContent =
-        "Не удалось связаться с сервером. Попробуйте ещё раз или позвоните мастеру.";
-    } finally {
-      send.disabled = false;
-      send.removeAttribute("aria-busy");
-      label.textContent = previous;
-    }
-  };
 </script>
 <style>
   #order {
-    width: min(540px, 94vw);
-    padding: 36px;
+    width: min(475px, 94vw);
+    padding: 36px 32px 32px;
     color: var(--ink);
     background: var(--paper);
   }
   h2 {
-    font-size: clamp(23px, 3vw, 30px);
-    margin-right: 35px;
+    font-size: clamp(23px, 3vw, 29px);
+    margin: 0 28px 22px 0;
   }
   .close {
     position: absolute;
-    right: 16px;
-    top: 16px;
+    top: 14px;
+    right: 14px;
     width: 36px;
     height: 36px;
-  }
-  .optional {
-    font-weight: 500;
-  }
-  .optional,
-  .intro,
-  small {
-    color: var(--muted);
-  }
-  .intro {
-    font-size: 15px;
-    margin-top: 8px;
-  }
-  label {
-    display: block;
-    font-size: 14px;
-    font-weight: 650;
-    margin-top: 14px;
-  }
-  .field-pair {
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: 12px;
-  }
-  input:not([type="checkbox"], [type="file"]),
-  textarea,
-  select {
-    margin-top: 5px;
-    width: 100%;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fff;
-    padding: 11px 12px;
-    color: inherit;
-    font: inherit;
-    font-size: 16px;
-    font-weight: 500;
-    resize: vertical;
   }
   .upload {
     position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 9px;
-    padding: 14px;
-    border: 1px dashed var(--teal);
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 15px;
+    line-height: 1.35;
+    min-height: 44px;
     color: var(--teal);
-    border-radius: 12px;
+    font-weight: 680;
+    margin-top: 10px;
+  }
+  .upload small {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .upload:hover span {
+    text-decoration: underline;
   }
   .upload:focus-within {
-    outline: 2px solid var(--clay);
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
   }
   .upload input {
     opacity: 0;
@@ -375,10 +213,9 @@ const { furniture, brief } = Astro.props;
     width: 100%;
     cursor: pointer;
   }
-  small {
-    display: block;
-    font-size: 12px;
-    margin: 6px 0;
+  #photo-error {
+    color: var(--clay);
+    font-size: 14px;
   }
   .previews {
     display: flex;
@@ -404,86 +241,21 @@ const { furniture, brief } = Astro.props;
     width: 18px;
     height: 18px;
   }
-  .consent {
-    display: flex;
-    gap: 9px;
-    font-size: 13px;
-    font-weight: 500;
-    align-items: center;
-  }
-  .consent input {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    accent-color: var(--teal);
-    margin: 0;
-  }
-  .consent a {
-    text-decoration: underline;
-  }
-  .error:empty {
-    display: none;
-  }
-  .error {
-    color: #973a1b;
-    font-size: 14px;
-    margin-top: 12px;
-  }
-  .send {
-    width: 100%;
-    margin-top: 10px;
-  }
-  .send[aria-busy="true"] svg {
-    display: none;
-  }
-  .send[aria-busy="true"]::after {
-    content: "";
-    width: 1em;
-    height: 1em;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  .send:disabled {
-    opacity: 0.55;
-    cursor: progress;
-  }
-  .number {
-    justify-content: center;
-    margin-top: 10px;
-    font-size: 15px;
-  }
-  .alternatives {
-    display: flex;
-    justify-content: center;
-    gap: 22px;
-    font-size: 14px;
+
+  .success svg {
+    margin-bottom: 12px;
     color: var(--teal);
-    font-weight: 680;
-    margin-top: 16px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
-  .success {
-    padding-top: 20px;
-    text-align: center;
-  }
-  @media (max-width: 550px) {
+  @media (max-width: 500px) {
     #order {
-      padding: 30px 19px 22px;
+      padding: 32px 20px 24px;
     }
-    .field-pair {
-      display: block;
+    .upload {
+      font-size: 14px;
+      gap: 6px;
     }
-    .close {
-      right: 10px;
-      top: 14px;
+    .upload small {
+      font-size: 12px;
     }
   }
 </style>

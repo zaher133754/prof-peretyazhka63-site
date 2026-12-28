@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { questions } from "./src/data/quiz.js";
 
 import crypto from "node:crypto";
 import { lookup } from "node:dns/promises";
@@ -240,12 +241,17 @@ function validateRequest(body, photos) {
   const comment = normalizeMultiline(body.comment, 1000);
   const consent = body.consent === "on" || body.consent === "true";
 
-  if (name.length < 2) return { ok: false, message: "Укажите имя." };
+  const type = body.requestType || "photo";
+  if (!["photo", "callback", "quiz"].includes(type)) return { ok:false, message:"Неизвестный тип заявки." };
+  const callback = type === "callback";
+  const quiz = type === "quiz";
+  if ((callback || quiz || name) && name.length < 2) return { ok: false, message: "Укажите имя." };
   if (!/^7\d{10}$/.test(phoneDigits)) return { ok: false, message: "Введите телефон полностью." };
-  if (!ALLOWED_FURNITURE.has(furniture)) return { ok: false, message: "Выберите тип мебели." };
+  if (quiz && questions.some(q => !q.options.includes(body[q.name]))) {
+    return { ok: false, message: "Ответьте на все три вопроса." };
+  }
+  if (!quiz && furniture && !ALLOWED_FURNITURE.has(furniture)) return { ok: false, message: "Выберите тип мебели." };
   if (!consent) return { ok: false, message: "Нужно согласие на обработку персональных данных." };
-  const callback = body.requestType === "callback";
-  if (!callback && !photos.length) return { ok: false, message: "Прикрепите хотя бы одно фото." };
   if (photos.length > MAX_PHOTO_COUNT) return { ok: false, message: "Можно прикрепить не более 5 фотографий." };
 
   const totalPhotoSize = photos.reduce((total, photo) => total + photo.size, 0);
@@ -268,6 +274,9 @@ function validateRequest(body, photos) {
       furniture,
       comment,
       callback,
+      quiz,
+      problem: quiz ? body.problem : "",
+      timing: quiz ? body.timing : "",
       photos
     }
   };
@@ -301,12 +310,13 @@ function buildEmail(data, config, requestId) {
   }).format(new Date());
 
   const lines = [
-    data.callback ? "Перезвоните клиенту для консультации" : "Расчёт по фото с сайта «Проф Перетяжка 63»",
+    data.callback ? "Перезвоните клиенту для консультации" : data.quiz ? "Расчёт по ответам на вопросы" : "Расчёт стоимости с сайта «Проф Перетяжка 63»",
     "",
-    `Имя: ${data.name}`,
+    ...(data.name ? [`Имя: ${data.name}`] : []),
     `Телефон: ${data.phone}`,
-    `Мебель: ${data.furniture}`,
-    `Комментарий: ${data.comment || "не указан"}`,
+    ...(data.furniture ? [`Мебель: ${data.furniture}`] : []),
+    ...(data.quiz ? [`Что не устраивает: ${data.problem}`, `Когда обновить: ${data.timing}`] : []),
+    ...(data.comment ? [`Комментарий: ${data.comment}`] : []),
     `Фотографий: ${data.photos.length}`,
     `Дата: ${submittedAt}`,
     `Номер заявки: ${requestId}`
@@ -315,7 +325,7 @@ function buildEmail(data, config, requestId) {
   return {
     from: `"Заявка с сайта" <${config.smtpFrom}>`,
     to: config.mailTo,
-    subject: `${data.callback ? "Обратный звонок" : "Новая заявка"}: ${data.furniture}, ${data.phone}`,
+    subject: `${data.callback ? "Обратный звонок" : "Новая заявка"}: ${data.furniture ? data.furniture + ", " : ""}${data.phone}`,
     text: lines.join("\n"),
     attachments: data.photos.map((photo, index) => ({
       filename: `photo-${index + 1}.${extensionForType(photo.mimetype)}`,

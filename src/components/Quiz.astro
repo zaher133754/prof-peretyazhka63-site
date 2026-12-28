@@ -1,0 +1,268 @@
+---
+import { ArrowLeft, ArrowRight, Check } from "@lucide/astro";
+import { questions } from "../data/quiz.js";
+import LeadFields from "./LeadFields.astro";
+---
+
+<section
+  class="container"
+  id="quiz"
+  aria-label="Предварительный расчёт стоимости"
+>
+  <form enctype="multipart/form-data" action="/api/photo-request" method="post">
+    <input type="hidden" name="requestType" value="quiz" />
+    {questions.map((q, i) => (
+      <div class="step" hidden={i !== 0}>
+        <h2 tabindex="-1" id={q.name + "-title"}>
+          {q.title}
+        </h2>
+        {i === 0 && (
+          <p>
+            Ответьте на три вопроса и оставьте номер. Мастер перезвонит и
+            назовёт примерную стоимость.
+          </p>
+        )}
+        <div
+          class="choices"
+          role="radiogroup"
+          aria-labelledby={q.name + "-title"}
+        >
+          {q.options.map((option) => (
+            <label>
+              <input type="radio" name={q.name} value={option} required />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    ))}
+    <div class="step" hidden>
+      <h2 tabindex="-1">Как с вами связаться?</h2>
+      <p>Мастер перезвонит и назовёт примерную стоимость.</p>
+      <fieldset disabled>
+        <LeadFields label="Получить расчёт" />
+      </fieldset>
+    </div>
+    <div class="controls">
+      <div role="status" class="progress">
+        <span>Шаг 1 из 4</span>
+        <progress value="1" max="4" aria-label="Ход расчёта"></progress>
+      </div>
+      <button type="button" class="round back" aria-label="Назад" disabled>
+        <ArrowLeft size={20} />
+      </button>
+      <button type="button" class="btn forward" disabled>
+        Далее <ArrowRight size={19} />
+      </button>
+    </div>
+  </form>
+  <div class="success" role="status" tabindex="-1" hidden>
+    <Check size={42} />
+    <h2>Заявка отправлена</h2>
+    <p>Мастер получил ваши ответы и свяжется с вами в рабочее время.</p>
+  </div>
+</section>
+<script>
+  import { bindLead } from "../scripts/lead";
+  const quiz = document.querySelector<HTMLElement>("#quiz")!;
+  const form = quiz.querySelector("form")!;
+  const steps = Array.from(form.querySelectorAll<HTMLElement>(".step"));
+  const next = form.querySelector<HTMLButtonElement>(".forward")!;
+  const back = form.querySelector<HTMLButtonElement>(".back")!;
+  const contact = form.querySelector("fieldset")!;
+  const progress = form.querySelector("progress")!;
+  const status = form.querySelector(".progress span")!;
+  const success = quiz.querySelector<HTMLElement>(".success")!;
+  let at = 0;
+  const hasChoice = () => Boolean(steps[at].querySelector("input:checked"));
+  function show(index: number) {
+    if (
+      index < 0 ||
+      index >= steps.length ||
+      form.querySelector(".send[aria-busy=true]")
+    )
+      return;
+    if (index > at && !hasChoice()) return;
+    at = index;
+    steps.forEach((step, i) => (step.hidden = i !== at));
+    const last = at === steps.length - 1;
+    contact.disabled = !last;
+    next.hidden = last;
+    next.disabled = !hasChoice();
+    back.disabled = at === 0;
+    progress.value = at + 1;
+    status.textContent = "Шаг " + (at + 1) + " из " + steps.length;
+    steps[at].querySelector("h2")!.focus({ preventScroll: true });
+    const top = quiz.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight / 3)
+      quiz.scrollIntoView({ block: "start" });
+  }
+  form.addEventListener("change", () => {
+    next.disabled = !hasChoice();
+  });
+  form.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Enter" &&
+      event.target instanceof HTMLInputElement &&
+      event.target.type === "radio"
+    ) {
+      event.preventDefault();
+      event.target.checked = true;
+      show(at + 1);
+    }
+  });
+  next.onclick = () => show(at + 1);
+  back.onclick = () => show(at - 1);
+  window.addEventListener("pageshow", () => {
+    next.disabled = !hasChoice();
+  });
+  bindLead(form, () => {
+    form.hidden = true;
+    success.hidden = false;
+    success.focus();
+  });
+</script>
+<style>
+  #quiz {
+    background: var(--sand-light);
+    border-radius: 24px;
+    padding: clamp(28px, 4vw, 60px) clamp(22px, 6vw, 92px);
+  }
+  h2 {
+    font-size: clamp(26px, 2.4vw, 38px);
+  }
+  p {
+    color: var(--muted);
+    margin-top: 14px;
+    font-size: clamp(16px, 1.25vw, 19px);
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    margin-top: 28px;
+  }
+  .choices label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: clamp(16px, 1.2vw, 19px);
+    font-weight: 580;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .choices label:hover,
+  .choices label:has(:checked) {
+    border-color: var(--teal);
+  }
+  .choices label:has(:checked) {
+    box-shadow: inset 0 0 0 1px var(--teal);
+  }
+  .choices input {
+    margin: 0;
+    accent-color: var(--teal);
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  fieldset {
+    max-width: 510px;
+    min-width: 0;
+    margin: 24px auto 0;
+    background: var(--paper);
+    border: 0;
+    border-radius: 18px;
+    padding: 28px;
+  }
+  .step:has(fieldset) :is(h2, p),
+  .success {
+    text-align: center;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 34px;
+  }
+  .progress {
+    margin-right: auto;
+    display: grid;
+    gap: 6px;
+    color: var(--teal);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  progress {
+    width: 128px;
+    height: 6px;
+    appearance: none;
+    border: 0;
+    background: var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--teal);
+  }
+  progress::-moz-progress-bar {
+    background: var(--teal);
+  }
+  .forward {
+    min-height: 48px;
+    padding: 14px 27px;
+  }
+  .forward:disabled {
+    background: var(--line);
+    color: var(--muted);
+  }
+  .success svg {
+    margin: 0 auto 15px;
+  }
+  @media (max-width: 700px) {
+    #quiz {
+      padding: 24px 16px;
+      border-radius: 18px;
+    }
+    .choices {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .choices label {
+      padding: 11px 12px;
+      gap: 10px;
+      font-size: 15px;
+    }
+    .controls {
+      gap: 8px;
+      margin-top: 22px;
+    }
+    .forward {
+      padding: 12px 16px;
+      font-size: 14px;
+      gap: 6px;
+      min-height: 44px;
+    }
+    progress {
+      width: 75px;
+    }
+    .progress {
+      font-size: 13px;
+    }
+    fieldset {
+      padding: 18px 14px;
+    }
+    fieldset :global(.send) {
+      padding-inline: 10px;
+      font-size: 14px;
+    }
+  }
+</style>

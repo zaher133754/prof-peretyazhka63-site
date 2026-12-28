@@ -28,7 +28,7 @@ const {
   crumbs = [],
   schema,
   noindex = false,
-  furniture = "Диван",
+  furniture,
   cta = true,
   brief,
 } = Astro.props;
@@ -48,7 +48,7 @@ const json = {
       name: shop.name,
       telephone: shop.tel,
       image: absolute("/photos/hero-small.webp"),
-      logo: absolute("/icon.svg"),
+      logo: absolute("/logo.png"),
       sameAs: [shop.vk, shop.instagram, shop.map],
       areaServed: ["Самара", "Новокуйбышевск", "Самарская область"],
       address: {
@@ -114,7 +114,8 @@ const json = {
       <link rel="canonical" href={canonical} />
     )}
     <meta name="theme-color" content="#153e3d" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <meta
       property="og:type"
       content={schema?.["@type"] === "Article" ? "article" : "website"}
@@ -161,7 +162,7 @@ const json = {
             </h2>
             <p>
               {brief ??
-                "Снимите мебель целиком и крупно покажите повреждение. Мастер перезвонит и назовёт примерную стоимость."}
+                "Оставьте номер, и мастер перезвонит. Если есть фото мебели, приложите его к заявке."}
             </p>
           </div>
           <button data-request="photo" class="btn light">
@@ -216,6 +217,6 @@ const json = {
         <a href="/privacy/">Обработка персональных данных</a>
       </div>
     </footer>
-    <Request furniture={furniture} brief={brief} />
+    <Request furniture={furniture} />
   </body>
 </html>

@@ -1,0 +1,153 @@
+---
+import { ArrowRight } from "@lucide/astro";
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<input
+  type="text"
+  name="company_site"
+  autocomplete="off"
+  tabindex="-1"
+  hidden
+/>
+<label class="name-field">
+  <input
+    type="text"
+    name="name"
+    aria-label="Ваше имя"
+    autocomplete="name"
+    placeholder="Введите ваше имя"
+    maxlength="80"
+    minlength="2"
+    required
+  />
+</label>
+<label class="phone-field">
+  <span aria-hidden="true">+7</span>
+  <input
+    type="tel"
+    inputmode="tel"
+    name="phone"
+    autocomplete="tel-national"
+    placeholder="(___) ___-__-__"
+    aria-label="Телефон, код страны +7"
+    required
+  />
+</label>
+<slot />
+<label class="consent">
+  <input type="checkbox" name="consent" required />
+  <span>
+    Я даю согласие на{" "}
+    <a href="/privacy/" target="_blank" rel="noopener">
+      обработку персональных данных
+    </a>
+  </span>
+</label>
+<p class="error" role="alert"></p>
+<button class="btn send" type="submit">
+  <span>{label}</span> <ArrowRight size={19} />
+</button>
+<style>
+  .name-field,
+  .phone-field {
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    min-height: 58px;
+    background: var(--sand-light);
+    color: var(--ink);
+    font-size: 16px;
+    border-radius: 12px;
+  }
+  .phone-field {
+    margin-top: 12px;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-field span {
+    flex-shrink: 0;
+  }
+  .name-field:focus-within,
+  .phone-field:focus-within {
+    box-shadow: 0 0 0 2px var(--teal);
+  }
+  input:not([type="checkbox"]) {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    background: transparent;
+    padding: 16px 0;
+    outline: 0;
+  }
+  input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .consent {
+    display: flex;
+    align-items: start;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 530;
+    line-height: 1.55;
+    cursor: pointer;
+    margin: 18px 0;
+  }
+  .consent input {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--teal);
+    margin: 1px 0;
+  }
+  .consent a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    color: var(--teal);
+  }
+  .error:empty {
+    display: none;
+  }
+  .error {
+    color: var(--clay);
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  .send {
+    width: 100%;
+    border-radius: 12px;
+    min-height: 56px;
+  }
+  .send:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+  .send[aria-busy="true"] svg {
+    display: none;
+  }
+  .send[aria-busy="true"]::after {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .send[aria-busy="true"]::after {
+      animation: none;
+    }
+  }
+</style>

@@ -43,14 +43,53 @@ test("консультация по телефону не требует фот�
   assert.equal(sentEmails[0].attachments.length, 0);
 });
 
-test("форма расчёта требует фото, обе формы требуют согласия", async () => {
+test("расчёт только по телефону с согласием, без фото и придуманной мебели", async () => {
+  const sent = [];
+  const { baseUrl } = await startTestServer({async sendMail(email){sent.push(email)}});
+  const form = new FormData();
+  form.set("requestType", "photo");
+  form.set("phone", "+79271234567");
+  form.set("consent", "on");
+  const post=()=>fetch(baseUrl+"/api/photo-request", {method:"POST",body:form});
+  assert.equal((await post()).status,201);
+  assert.doesNotMatch(sent[0].text,/Мебель:|Имя:/);
+  assert.equal(sent[0].attachments.length,0);
+  form.set("phone", "+7927");
+  assert.equal((await post()).status,400);
+  assert.equal(sent.length,1);
+});
+
+test("квиз отправляет ответы, имя и номер только после заполнения всех шагов",async()=>{
+  const sent=[];
+  const { baseUrl }=await startTestServer({async sendMail(email){sent.push(email)}});
+  const form=createValidForm();
+  form.delete("photos");
+  form.delete("comment");
+  form.set("requestType","quiz");
+  form.set("furniture","Угловой диван");
+  form.set("problem","Просело сиденье");
+  const post=()=>fetch(baseUrl+"/api/photo-request",{method:"POST",body:form});
+  assert.equal((await post()).status,400);
+  form.set("timing","В течение месяца");
+  form.delete("name");
+  assert.equal((await post()).status,400);
+  form.set("name","Анна");
+  form.delete("consent");
+  assert.equal((await post()).status,400);
+  form.set("consent","on");
+  assert.equal((await post()).status,201);
+  assert.equal(sent.length,1);
+  for (const part of ["Анна","Угловой диван","Просело сиденье","В течение месяца","+7 (927) 123-45-67"]) assert.ok(sent[0].text.includes(part));
+});
+
+test("для расчёта и звонка нужно согласие", async () => {
   const sentEmails = [];
   const { baseUrl } = await startTestServer({async sendMail(email){sentEmails.push(email)}});
   const form = createValidForm();
   form.delete("photos");
   for (const type of ["photo", "callback"]) {
     form.set("requestType", type);
-    if(type==="callback") form.delete("consent");
+    form.delete("consent");
     const response = await fetch(`${baseUrl}/api/photo-request`, { method: "POST", body: form });
     assert.equal(response.status,400);
   }

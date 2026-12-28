@@ -1,4 +1,5 @@
 ---
+import { shop } from "../../data/business";
 import Layout from "../../layouts/Layout.astro";
 import { articles, articleUrl } from "../../data/articles";
 import { services, serviceUrl } from "../../data/services";
@@ -27,7 +28,7 @@ const schema = {
 
 <Layout
   title={a.title + " | Проф Перетяжка 63"}
-  description={a.lead}
+  description={a.lead.length > 200 ? a.lead.split(". ")[0] + "." : a.lead}
   image={a.image}
   schema={schema}
   crumbs={[
@@ -42,16 +43,34 @@ const schema = {
     <img
       src={a.image}
       alt={a.alt}
-      width="762"
-      height="506"
+      class:list={{ cover: "paragraphs" in a }}
+      width={"paragraphs" in a ? 1200 : 762}
+      height={"paragraphs" in a ? 480 : 506}
       fetchpriority="high"
     />
-    {a.sections.map(([head, text]) => (
-      <>
-        <h2>{head}</h2>
-        <p>{text}</p>
-      </>
-    ))}
+    {"paragraphs" in a
+      ? a.paragraphs.map((text) => {
+          const [start, end] = text.split("через карточку");
+          return (
+            <p>
+              {start}
+              {end !== undefined && (
+                <>
+                  <a href={shop.map} target="_blank" rel="noopener">
+                    через карточку
+                  </a>
+                  {end}
+                </>
+              )}
+            </p>
+          );
+        })
+      : a.sections.map(([head, text]) => (
+          <>
+            <h2>{head}</h2>
+            <p>{text}</p>
+          </>
+        ))}
     <p>
       <a href={serviceUrl(s)}>{s.full || s.name} в Самаре</a>
     </p>
@@ -81,6 +100,9 @@ const schema = {
   }
   article h1 {
     font-size: clamp(31px, 3.8vw, 56px);
+  }
+  article img.cover {
+    aspect-ratio: 2.5;
   }
   article img {
     width: 100%;

@@ -84,17 +84,22 @@ const fmt = new Intl.DateTimeFormat("ru-RU", {
 </section>
 <script>
   import "../scripts/carousel";
+  // The button changes the card height. Measure the clipped paragraph only.
   const observer = new ResizeObserver((entries) => {
-    for (const { target } of entries) {
-      const text = target.querySelector("p")!;
-      const btn = target.querySelector("button")!;
-      if (btn.getAttribute("aria-expanded") === "false")
-        btn.hidden = text.scrollHeight <= text.clientHeight + 1;
-    }
+    const updates = entries.map(({ target }) => ({
+      button: target.parentElement!.querySelector("button")!,
+      fits: target.scrollHeight <= target.clientHeight + 1,
+    }));
+    requestAnimationFrame(() => {
+      for (const { button, fits } of updates) {
+        if (button.getAttribute("aria-expanded") === "false")
+          button.hidden = fits;
+      }
+    });
   });
   document.querySelectorAll<HTMLElement>(".review").forEach((card) => {
     card.classList.add("collapsible");
-    observer.observe(card);
+    observer.observe(card.querySelector("p")!);
     const btn = card.querySelector("button")!;
     btn.onclick = () => {
       const expanded = card.classList.toggle("expanded");

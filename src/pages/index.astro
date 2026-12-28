@@ -1,5 +1,7 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Quiz from "../components/Quiz.astro";
+import Process from "../components/Process.astro";
 import Services from "../components/Services.astro";
 import Compare from "../components/Compare.astro";
 import Portfolio from "../components/Portfolio.astro";
@@ -55,29 +57,11 @@ import { shop } from "../data/business";
   </section>
   <Services preview />
   <Compare preview />
+  <Quiz />
 
-  <section class="container story" id="materials">
-    <img
-      src="/photos/material-2.webp"
-      alt="Образцы мебельной ткани в спокойных оттенках"
-      loading="lazy"
-      width="800"
-      height="600"
-    />
-    <div>
-      <h2>Как обивка выглядит дома</h2>
-      <p>
-        Один и тот же велюр на спинке и сиденье может выглядеть как два разных
-        оттенка. На встрече положим образец на диван, потом приложим к спинке.
-        Так вы увидите цвет при своём освещении.
-      </p>
-      <a class="text-link" href="/tkani/">
-        Как выбрать ткань <ArrowUpRight size={20} />
-      </a>
-    </div>
-  </section>
+  <Process />
   <Reviews />
-  <section class="container workshop" id="process">
+  <section class="container workshop" id="about">
     <img
       src="/photos/master.webp"
       alt="Мастер рядом с диваном после перетяжки"
@@ -86,18 +70,18 @@ import { shop } from "../data/business";
       loading="lazy"
     />
     <div>
-      <h2>Как мы работаем</h2>
+      <h2>Почему удобно обратиться к нам</h2>
       <p>
-        Уже больше десяти лет мы ремонтируем мягкую мебель в Новокуйбышевске.
-        Выезжаем в Самару и по области.
+        Уже больше десяти лет мы ремонтируем мягкую мебель. Работаем по всей
+        Самарской области.
       </p>
       <p>
-        По фото бесплатно оценим работу. Если просела одна подушка или протёрся
-        подлокотник, посчитаем, сколько стоит заменить только эту часть.
+        У нас большой выбор тканей и экокожи. Поможем подобрать обивку под ваш
+        интерьер. Перетянем мебель целиком или заменим только изношенную часть.
       </p>
       <p>
-        На замере проверим основание, покажем ткани и согласуем с вами цену и
-        срок. На работу даём гарантию.
+        Предварительно оценим стоимость по фото. Работаем аккуратно и в срок,
+        даём гарантию на выполненные работы.
       </p>
       <a href="/tseny/" class="text-link" id="prices">
         Цены на работы <ArrowUpRight size={19} />
